@@ -1,0 +1,10 @@
+{
+  "name": "create-my-backend",
+  "version": "1.0.0",
+  "description": "A cross-platform CLI to scaffold a modular Express.js backend.",
+  "main": "src/commands/create.js",
+  "bin": { "create-my-backend": "./bin/cli.js" },
+  "files": ["bin", "src", "templates"],
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
