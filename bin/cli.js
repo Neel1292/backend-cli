@@ -4,17 +4,15 @@
 const packageJson = require('../package.json');
 const { createProject } = require('../src/commands/create');
 
-async function main() {
-  const args = process.argv.slice(2);
+function showHelp() {
+  console.log(`
+create-backend v${packageJson.version}
 
-  if (args.includes('--help') || args.includes('-h')) {
-    console.log(`
-create-my-backend v${packageJson.version}
-
-Create a modular Express.js backend.
+Create a modular Express.js backend using npm create.
 
 Usage:
-  npx create-my-backend <project-name> [options]
+  npm create backend <folder-name>
+  npm create backend .
 
 Options:
   --template <name>  Project template (default: express)
@@ -22,13 +20,26 @@ Options:
   --help, -h         Show this help
   --version, -v      Show CLI version
 
+Examples:
+  npm create backend my-api
+  npm create backend .
+  npm create backend my-api -- --port 8080
+
 After generation:
-  cd <project-name>
+  cd <folder-name>
   npm install
   npm run dev
 
 The CLI does not install dependencies or start the server.
+On current npm versions, use the -- separator before initializer options.
 `);
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+
+  if (args.includes('--help') || args.includes('-h') || args.length === 0) {
+    showHelp();
     return;
   }
 

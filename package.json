@@ -1,10 +1,41 @@
 {
-  "name": "create-my-backend",
+  "name": "create-backend",
   "version": "1.0.0",
-  "description": "A cross-platform CLI to scaffold a modular Express.js backend.",
+  "description": "A cross-platform CLI for scaffolding a modular Express.js backend.",
   "main": "src/commands/create.js",
-  "bin": { "create-my-backend": "./bin/cli.js" },
-  "files": ["bin", "src", "templates"],
-  "engines": { "node": ">=18" },
+  "bin": {
+    "create-backend": "./bin/cli.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "templates",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Neel1292/backend-cli.git"
+  },
+  "homepage": "https://github.com/Neel1292/backend-cli#readme",
+  "bugs": {
+    "url": "https://github.com/Neel1292/backend-cli/issues"
+  },
+  "keywords": [
+    "npm-create",
+    "cli",
+    "express",
+    "backend",
+    "scaffolding",
+    "generator",
+    "nodejs"
+  ],
+  "author": "Neel Prajapati",
   "license": "MIT"
 }

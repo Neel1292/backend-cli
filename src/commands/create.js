@@ -21,10 +21,20 @@ async function confirmEmptyDirectory(directory) {
   }
 }
 
+function getCurrentDirectoryProjectName(destination) {
+  const folderName = path.basename(destination);
+  const safeName = folderName
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/^[._-]+|[._-]+$/g, '');
+
+  return safeName || 'backend-app';
+}
+
 async function createProject(args) {
   const options = parseArgs(args);
   if (!options.projectName) {
-    throw new Error('Please provide a project name. Example: npx create-my-backend my-api');
+    throw new Error('Please provide a folder name or "." for the current directory. Use --help for examples.');
   }
 
   validateProjectName(options.projectName);
@@ -34,12 +44,16 @@ async function createProject(args) {
   }
 
   const destination = path.resolve(process.cwd(), options.projectName);
+  const projectName = options.projectName === '.'
+    ? getCurrentDirectoryProjectName(destination)
+    : path.basename(options.projectName);
+
   let directoryExists = false;
 
   try {
     const stats = await fs.stat(destination);
     if (!stats.isDirectory()) {
-      throw new Error('The destination path already exists and is not a directory. Choose a different project name.');
+      throw new Error('The destination path already exists and is not a directory. Choose a different folder.');
     }
     directoryExists = true;
   } catch (error) {
@@ -49,8 +63,9 @@ async function createProject(args) {
   if (directoryExists) {
     const entries = await fs.readdir(destination);
     if (entries.length > 0) {
-      throw new Error('The destination directory already contains files or folders.\nPlease choose a different project name or directory.\nNo files were modified.');
+      throw new Error('The destination directory already contains files or folders.\nPlease choose a different folder or an empty directory.\nNo files were modified.');
     }
+
     const confirmed = await confirmEmptyDirectory(options.projectName);
     if (!confirmed) {
       console.log('Cancelled. No files were modified.');
@@ -58,9 +73,12 @@ async function createProject(args) {
     }
   }
 
-  await generateProject({ destination, projectName: path.basename(options.projectName), port });
-  console.log(`\nSuccess! Project "${options.projectName}" is ready.\n`);
-  console.log(`  cd ${options.projectName}\n  npm install\n  npm run dev\n`);
+  await generateProject({ destination, projectName, port });
+  console.log(`\nSuccess! Backend project "${projectName}" is ready.\n`);
+  if (options.projectName !== '.') {
+    console.log(`  cd ${options.projectName}`);
+  }
+  console.log('  npm install\n  npm run dev\n');
   console.log('The CLI did not install dependencies or start the server.');
 }
 
