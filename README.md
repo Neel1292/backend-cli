@@ -1,4 +1,4 @@
-# create-backend
+# create-server-setup
 
 A cross-platform npm initializer that scaffolds a modular Express.js backend.
 
@@ -12,31 +12,31 @@ A cross-platform npm initializer that scaffolds a modular Express.js backend.
 Create a project in a new folder:
 
 ```bash
-npm create backend my-api
+npm create server-setup my-api
 ```
 
 Generate the project in the current directory:
 
 ```bash
-npm create backend .
+npm create server-setup .
 ```
 
 Choose a custom port (portable syntax for current npm versions):
 
 ```bash
-npm create backend my-api -- --port 8080
+npm create server-setup my-api -- --port 8080
 ```
 
 Show help and version:
 
 ```bash
-npm create backend -- --help
-npm create backend -- --version
+npm create server-setup -- --help
+npm create server-setup -- --version
 ```
 
 ### About npm argument forwarding
 
-The package accepts `--port`, `--template`, and `--help` as initializer arguments. Current npm documentation specifies the `--` separator to forward options to an initializer. Some older npm versions forward additional options directly, so commands such as `npm create backend my-api --port 8080` may work there, but are not portable across npm versions.
+The package accepts `--port`, `--template`, and `--help` as initializer arguments. Current npm documentation specifies the `--` separator to forward options to an initializer. Some older npm versions forward additional options directly, so commands such as `npm create server-setup my-api --port 8080` may work there, but are not portable across npm versions.
 
 ## Destination safety
 

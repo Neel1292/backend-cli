@@ -6,13 +6,13 @@ const { createProject } = require('../src/commands/create');
 
 function showHelp() {
   console.log(`
-create-backend v${packageJson.version}
+create-server-setup v${packageJson.version}
 
 Create a modular Express.js backend using npm create.
 
 Usage:
-  npm create backend <folder-name>
-  npm create backend .
+  npm create server-setup <folder-name>
+  npm create server-setup .
 
 Options:
   --template <name>  Project template (default: express)
@@ -21,9 +21,9 @@ Options:
   --version, -v      Show CLI version
 
 Examples:
-  npm create backend my-api
-  npm create backend .
-  npm create backend my-api -- --port 8080
+  npm create server-setup my-api
+  npm create server-setup .
+  npm create server-setup my-api -- --port 8080
 
 After generation:
   cd <folder-name>
