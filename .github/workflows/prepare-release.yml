@@ -48,3 +48,19 @@ jobs:
           PROMOTION_PR_NUMBER: ${{ github.event.pull_request.number }}
           PROMOTION_MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
         run: node scripts/prepare-release.mjs
+
+  trigger-publish:
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.base.ref == 'production' &&
+      github.event.pull_request.head.ref == 'automation/release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Start the verified npm publish workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh workflow run release.yml --ref production -f release_pr_number="$RELEASE_PR_NUMBER"
