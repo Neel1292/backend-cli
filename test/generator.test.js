@@ -38,4 +38,23 @@ test('does not overwrite an existing file during generation', async (t) => {
     /Project generation failed/
   );
   assert.equal(await fs.readFile(path.join(destination, 'package.json'), 'utf8'), 'keep-me');
+  assert.deepEqual(await fs.readdir(destination), ['package.json']);
+});
+
+test('removes files created by a failed generation and preserves pre-existing files', async (t) => {
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'create-backend-'));
+  t.after(() => fs.rm(tempRoot, { recursive: true, force: true }));
+
+  const destination = path.join(tempRoot, 'partially-generated');
+  await fs.mkdir(destination);
+  const protectedFile = path.join(destination, 'package.json');
+  await fs.writeFile(protectedFile, 'keep-this-file');
+
+  await assert.rejects(
+    generateProject({ destination, projectName: 'partially-generated', port: 5000 }),
+    /Project generation failed/
+  );
+
+  assert.equal(await fs.readFile(protectedFile, 'utf8'), 'keep-this-file');
+  assert.deepEqual(await fs.readdir(destination), ['package.json']);
 });
