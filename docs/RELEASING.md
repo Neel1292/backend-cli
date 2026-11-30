@@ -1,82 +1,94 @@
 # Release Guide
 
-For maintainers publishing create-server-setup.
+For maintainers publishing `create-server-setup`.
 
-## Pre-release checks
+## Release branch flow
 
-1. Confirm changes are merged into the intended release branch.
-2. Review git status and git diff.
-3. Run npm test.
-4. Inspect package contents using npm pack --dry-run.
-5. Confirm package name, executable mapping, included files, Node.js engine, README, and license.
-6. Update CHANGELOG.md.
+1. Develop changes on focused `feat/*`, `fix/*`, or `chore/*` branches.
+2. Open pull requests into `development`; required CI checks must pass.
+3. Promote the reviewed and tested commit from `development` to `staging` using a pull request.
+4. Validate the staged candidate, including generated-project smoke tests and security review.
+5. Promote the exact approved staging commit to `production` using a pull request.
+6. Update the package version and changelog on the release candidate before merging to `production`.
+7. After the production commit is approved and merged, create and push the matching annotated Git tag, for example `v1.2.0`.
 
-## Versioning
+Do not merge or tag an unverified candidate. Do not publish from `development` or `staging`.
 
-Follow Semantic Versioning:
-- Patch: backward-compatible bug fixes.
-- Minor: backward-compatible features.
-- Major: breaking changes.
+## Semantic versioning
 
-Check published versions:
+Follow Semantic Versioning (MAJOR.MINOR.PATCH):
+
+- **Patch** (`1.2.3` to `1.2.4`): backward-compatible bug fixes and security fixes that do not change the public API or expected behavior incompatibly.
+- **Minor** (`1.2.3` to `1.3.0`): backward-compatible features.
+- **Major** (`1.2.3` to `2.0.0`): breaking changes.
+- **No version bump**: documentation-only or internal changes that do not change the published package, unless a release is intentionally required.
+
+Before selecting a version, inspect the current registry version and all published versions:
 
 ~~~bash
 npm view create-server-setup version
 npm view create-server-setup versions --json
 ~~~
 
-Never reuse a published package name/version combination. npm does not allow republishing an already published version.
+Never reuse a published package version. The version in `package.json`, the changelog heading, Git tag, and npm release must match exactly.
 
-Update the version without automatically creating a Git commit or tag:
+Update the version using the appropriate command (review the result before committing):
 
 ~~~bash
 npm version patch --no-git-tag-version
+npm version minor --no-git-tag-version
+npm version major --no-git-tag-version
 ~~~
 
-Use minor or major when appropriate. Review all changed files, including any lockfile.
+Choose exactly one command. Review `git diff` and update `CHANGELOG.md` in the same release PR. This repository currently has no committed lockfile; do not generate or commit one without first deciding to adopt and maintain it consistently.
 
-## Authenticate and publish
+## Required pre-release validation
 
-Authenticate locally:
+- All GitHub Actions CI jobs pass on the release commit.
+- Run `npm test` locally.
+- Inspect `npm pack --dry-run` and verify the CLI executable, templates, README, and license are included.
+- Install the package into a clean temporary directory and run the documented CLI commands.
+- Generate a sample project, install its dependencies, start the server, and verify `GET /api/health`.
+- Review dependency and security alerts; resolve critical/high findings or document an approved exception.
+- Review the diff for secrets, unexpected files, unsafe filesystem operations, and dependency changes.
+- Verify package name, version, repository, license, and npm account ownership.
+
+## Automated production publishing
+
+The `.github/workflows/release.yml` workflow is triggered only by a tag matching `v*`.
+
+It:
+1. Checks that the tag version exactly matches `package.json`.
+2. Runs the automated tests.
+3. Inspects the npm package contents with `npm pack --dry-run`.
+4. Waits for the GitHub Environment named `npm-production` before publishing.
+5. Publishes with npm provenance using GitHub Actions OIDC; it does not use a long-lived npm token.
+
+The GitHub repository owner must configure the `npm-production` environment with required reviewers and prevent self-review where available. Configure npm Trusted Publishing for this repository, workflow file `.github/workflows/release.yml`, and the `npm-production` environment. Do not add an npm access token to repository secrets.
+
+**Important:** A successful test suite and provenance are necessary release controls, not a guarantee that software is vulnerability-free. The production approval gate and independent review remain required.
+
+## Authenticate and verify
+
+For manual registry checks, authenticate locally:
 
 ~~~bash
 npm login
 npm whoami
 ~~~
 
-Never paste npm tokens into source code, issues, chat, or logs. Use trusted publishing or a narrowly scoped automation credential if an automated release workflow is added later.
+Never paste npm tokens into source code, issues, pull requests, chat, or logs.
 
-Publish:
-
-~~~bash
-npm publish
-~~~
-
-## Verify
+After publishing, verify:
 
 ~~~bash
 npm view create-server-setup version
-npm view create-server-setup bin --json
-npm pack --dry-run
+npm view create-server-setup dist.integrity
+npm view create-server-setup dist.attestations --json
 ~~~
 
-Smoke-test in a clean temporary directory:
-
-~~~bash
-npm create server-setup release-smoke-test
-cd release-smoke-test
-npm install
-npm run dev
-~~~
-
-Check GET /api/health locally.
+Install the exact published version in a clean temporary directory and repeat the smoke test.
 
 ## GitHub release
 
-1. Commit the reviewed version and changelog.
-2. Push the release commit.
-3. Create a Git tag matching the version (for example v1.0.2).
-4. Push the tag.
-5. Create a GitHub Release from that tag and describe user-facing changes.
-
-Do not claim a release is verified until registry metadata and the smoke test have been checked.
+Create a GitHub Release from the production tag. Include the changelog, migration notes (if any), and user-facing changes. Never state that a release is verified until the npm registry metadata and clean-install smoke test have been checked.
