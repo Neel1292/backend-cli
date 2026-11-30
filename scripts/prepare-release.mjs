@@ -34,7 +34,7 @@ const publishedVersion = registry["dist-tags"]?.latest;
 if (!publishedVersion || !registry.versions?.[publishedVersion]) throw new Error("Could not determine the latest published npm version.");
 
 const parse = (value) => {
-  const match = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/.exec(value ?? "");
+  const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(value ?? "");
   if (!match) throw new Error(`Expected a stable MAJOR.MINOR.PATCH version, received "${value}".`);
   return match.slice(1).map(Number);
 };
@@ -74,7 +74,7 @@ for (const pr of [...pullRequests.values()].sort((a, b) => a.number - b.number))
   if (rank[classification] > rank[bump]) bump = classification;
 }
 
-if (invalid.length) throw new Error(`Release labels are missing or conflicting. Fix these original PRs and rerun the production promotion workflow:\\n${invalid.join("\\n")}`);
+if (invalid.length) throw new Error(`Release labels are missing or conflicting. Fix these original PRs and rerun the production promotion workflow:\n${invalid.join("\n")}`);
 if (bump === "none") {
   console.log("All included pull requests are labelled release:none. No npm release PR is required.");
   process.exit(0);
@@ -88,16 +88,16 @@ const nextVersion = next.join(".");
 const packageJson = JSON.parse(await (await import("node:fs/promises")).readFile("package.json", "utf8"));
 packageJson.version = nextVersion;
 const fs = await import("node:fs/promises");
-await fs.writeFile("package.json", `${JSON.stringify(packageJson, null, 2)}\\n`);
+await fs.writeFile("package.json", `${JSON.stringify(packageJson, null, 2)}\n`);
 
 const changelog = await fs.readFile("CHANGELOG.md", "utf8");
 const date = new Date().toISOString().slice(0, 10);
-const entries = included.map((pr) => `- ${pr.title} ([#${pr.number}](${pr.url}))`).join("\\n");
-const section = `## [${nextVersion}] - ${date}\\n\\n${entries}\\n\\n`;
+const entries = included.map((pr) => `- ${pr.title} ([#${pr.number}](${pr.url}))`).join("\n");
+const section = `## [${nextVersion}] - ${date}\n\n${entries}\n\n`;
 const marker = "## [Unreleased]";
 const updated = changelog.includes(marker)
   ? changelog.replace(marker, `${section}${marker}`)
-  : changelog.replace("# Changelog", `# Changelog\\n\\n${section}`);
+  : changelog.replace("# Changelog", `# Changelog\n\n${section}`);
 await fs.writeFile("CHANGELOG.md", updated);
 
 const branch = "automation/release";
@@ -106,7 +106,7 @@ execFileSync("git", ["config", "user.email", "41898282+github-actions[bot]@users
 execFileSync("git", ["checkout", "-B", branch]);
 execFileSync("git", ["add", "package.json", "CHANGELOG.md"]);
 execFileSync("git", ["commit", "-m", `chore(release): prepare v${nextVersion}`]);
-execFileSync("git", ["push", "--force-with-lease", "origin", branch]);
+execFileSync("git", ["push", "--force", "origin", branch]);
 
 const openPulls = await api(`/pulls?state=open&base=production&head=${owner}:${branch}`);
 const body = [
@@ -128,7 +128,7 @@ const body = [
   "- The release tag and GitHub Release are created only after npm publish succeeds.",
   "",
   "This PR is generated from the original PR labels. It does not merge itself or publish from staging.",
-].join("\\n");
+].join("\n");
 
 if (openPulls.length) {
   const existing = openPulls[0];
