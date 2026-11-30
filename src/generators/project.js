@@ -67,7 +67,7 @@ async function removeCreatedArtifacts(createdFiles, createdDirectories) {
 
 async function generateProject({ destination, projectName, port }) {
   const templateRoot = path.resolve(__dirname, '../../templates/express');
-  const files = await walk(templateRoot);
+  const files = (await walk(templateRoot)).sort();
   const createdFiles = [];
   const createdDirectories = [];
 
