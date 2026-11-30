@@ -25,12 +25,13 @@ The server runs on port {{PORT}} by default.
 
 ## Environment variables
 
-Copy `.env.example` to `.env` if needed, then configure:
+Copy `.env.example` to `.env` if needed, then configure. Set `CORS_ORIGINS` to a comma-separated list of trusted browser origins (for example, `https://app.example.com`). Leave it empty to disable cross-origin browser access. Requests without an Origin header, such as server-to-server requests, are not blocked by browser CORS policy.
 
 | Variable | Description | Default |
 | --- | --- | --- |
 | NODE_ENV | Application environment | development |
-| PORT | Server port | {{PORT}} |
+| PORT | Server port | {{PORT}} | | Comma-separated browser origins allowed to access the API | Empty (no cross-origin browser access) |
+| CORS_ORIGINS | Comma-separated browser origins allowed to access the API | Empty (no cross-origin browser access) |
 
 ## API
 
@@ -41,8 +42,6 @@ Example response:
 ```json
 {
   "success": true,
-  "message": "API is healthy",
-  "environment": "development"
 }
 ```
 
