@@ -92,3 +92,33 @@ Install the exact published version in a clean temporary directory and repeat th
 ## GitHub release
 
 Create a GitHub Release from the production tag. Include the changelog, migration notes (if any), and user-facing changes. Never state that a release is verified until the npm registry metadata and clean-install smoke test have been checked.
+
+
+## Automated release PR process
+
+After the one-time setup below, merging a `staging` → `production` promotion PR runs `.github/workflows/prepare-release.yml`. The workflow reads the current npm `latest` version, finds original merged PRs in the configured source range, and requires exactly one of these labels on each original PR:
+
+- `release:patch`
+- `release:minor`
+- `release:major`
+- `release:none`
+
+The highest applicable bump wins (`major` > `minor` > `patch`). Missing or conflicting labels stop preparation. If all included PRs are `release:none`, no release PR is opened. The workflow creates or updates one `automation/release` PR into `production`; review and merge remain manual.
+
+### One-time GitHub setup
+
+1. Create a GitHub App for this repository and install it on `Neel1292/backend-cli`.
+2. Grant repository permissions: **Contents: Read and write**, **Pull requests: Read and write**, and **Metadata: Read-only**.
+3. Add repository Actions secrets `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`.
+4. Add repository Actions variable `NPM_RELEASE_BASELINE_SHA`. Set it to the exact Git commit whose source was used to publish the already-published npm version `1.0.2`. Do not guess this SHA. Verify it against the published tarball/source before enabling automation.
+5. Apply one release label to every original feature/fix/chore PR before it is included in a staging → production promotion.
+
+### Publishing after release PR merge
+
+After the generated release PR has been reviewed, approved, and merged to `production`, the workflow automatically starts `Publish to npm` using that merged release PR number. The existing `npm-production` environment approval remains required. The workflow rechecks that the release PR is merged to production, the version is not already on npm, tests/audits/package checks pass, and then publishes with npm OIDC provenance. Only after a successful publish does it create the matching Git tag and GitHub Release.
+
+The old tag-push publishing trigger is intentionally removed: a tag must not be created before publication succeeds. Keep this workflow file named `.github/workflows/release.yml` because npm Trusted Publishing is configured against that exact filename and environment.
+
+### Important initial baseline
+
+The repository's production `package.json` currently reports `1.0.1`, while npm's already-published baseline is `1.0.2`. Before enabling the automation, verify the source commit for npm `1.0.2`, set `NPM_RELEASE_BASELINE_SHA` to that commit, and reconcile the production package version through the first generated release PR. Do not publish `1.0.2` again.
