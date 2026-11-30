@@ -18,7 +18,12 @@ test('generated Express project installs, starts, and serves its health endpoint
 
   await generateProject({ destination, projectName: 'smoke-api', port });
 
-  const install = spawn('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund'], {
+  const npmCli = process.env.npm_execpath;
+  const installCommand = npmCli ? process.execPath : (process.platform === 'win32' ? 'npm.cmd' : 'npm');
+  const installArgs = npmCli
+    ? [npmCli, 'install', '--ignore-scripts', '--no-audit', '--no-fund']
+    : ['install', '--ignore-scripts', '--no-audit', '--no-fund'];
+  const install = spawn(installCommand, installArgs, {
     cwd: destination,
     stdio: 'pipe',
     windowsHide: true
