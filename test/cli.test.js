@@ -93,7 +93,7 @@ test('does not proceed with an existing empty directory in a non-interactive ter
   const result = runCli(['empty-api'], cwd);
 
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /already exists and is empty/);
+  assert.match(result.stderr, /destination directory exists and is empty/);
   assert.deepEqual(await fs.readdir(destination), []);
 });
 
