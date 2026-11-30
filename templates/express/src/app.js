@@ -25,11 +25,13 @@ const corsOptions = {
   }
 };
 
+morgan.token('safe-url', (req) => req.originalUrl.split('?')[0]);
+
 app.use(helmet());
 app.use(cors(corsOptions));
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: false, limit: '100kb', parameterLimit: 100 }));
-app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+app.use(morgan(':method :safe-url :status :response-time ms - :res[content-length]'));
 
 app.use('/api', apiRoutes);
 app.use(notFound);

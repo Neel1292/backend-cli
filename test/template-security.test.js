@@ -94,7 +94,8 @@ test('Express app configures restrictive CORS and explicit parser limits', async
   assert.match(appSource, /process\.env\.CORS_ORIGINS/);
   assert.match(appSource, /express\.json\(\{\s*limit:\s*'100kb'/);
   assert.match(appSource, /express\.urlencoded\(\{\s*extended:\s*false,\s*limit:\s*'100kb',\s*parameterLimit:\s*100/);
-  assert.match(appSource, /NODE_ENV === 'production' \? 'combined' : 'dev'/);
+  assert.ok(appSource.includes("morgan.token('safe-url'"));
+  assert.match(appSource, /:method :safe-url :status/);
 });
 
 test('generated environment example documents CORS configuration', async () => {
