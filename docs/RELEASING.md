@@ -115,7 +115,7 @@ The highest applicable bump wins (`major` > `minor` > `patch`). Missing or confl
 
 ### Publishing after release PR merge
 
-After the generated release PR has been reviewed, approved, and merged to `production`, manually run the `Publish to npm` workflow using that merged release PR number. The existing `npm-production` environment approval remains required. The workflow rechecks that the release PR is merged to production, the version is not already on npm, tests/audits/package checks pass, and then publishes with npm OIDC provenance. Only after a successful publish does it create the matching Git tag and GitHub Release.
+After the generated release PR has been reviewed, approved, and merged to `production`, the workflow automatically starts `Publish to npm` using that merged release PR number. The existing `npm-production` environment approval remains required. The workflow rechecks that the release PR is merged to production, the version is not already on npm, tests/audits/package checks pass, and then publishes with npm OIDC provenance. Only after a successful publish does it create the matching Git tag and GitHub Release.
 
 The old tag-push publishing trigger is intentionally removed: a tag must not be created before publication succeeds. Keep this workflow file named `.github/workflows/release.yml` because npm Trusted Publishing is configured against that exact filename and environment.
 
