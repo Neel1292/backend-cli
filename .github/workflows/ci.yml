@@ -4,9 +4,13 @@ on:
   pull_request:
     branches:
       - development
+      - staging
+      - production
   push:
     branches:
       - development
+      - staging
+      - production
 
 permissions:
   contents: read
