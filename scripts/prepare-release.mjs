@@ -52,8 +52,10 @@ const pullRequests = new Map();
 for (const commit of comparison.commits ?? []) {
   const associated = await api(`/commits/${commit.sha}/pulls`);
   for (const pr of associated) {
-    if (pr.number === promotionPr || pr.base?.ref === "production" && pr.head?.ref === "staging") continue;
-    if (pr.merged_at && pr.base?.ref !== "production") pullRequests.set(pr.number, pr);
+    // Only feature/fix/chore PRs merged into development are release inputs.
+    // Skip all branch-promotion PRs (development -> staging and staging -> production).
+    if (pr.number === promotionPr) continue;
+    if (pr.merged_at && pr.base?.ref === "development") pullRequests.set(pr.number, pr);
   }
 }
 
