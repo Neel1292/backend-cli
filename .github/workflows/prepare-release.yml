@@ -64,4 +64,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: gh workflow run release.yml --ref production -f release_pr_number="$RELEASE_PR_NUMBER"
+        run: gh workflow run release.yml --repo Neel1292/backend-cli --ref production -f release_pr_number="$RELEASE_PR_NUMBER"
