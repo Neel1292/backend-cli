@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.3] - 2026-12-01
+
+- fix: clean up partial files after failed project generation ([#2](https://github.com/Neel1292/backend-cli/pull/2))
+- fix: harden generated Express security defaults ([#8](https://github.com/Neel1292/backend-cli/pull/8))
+- fix: redact query strings and add HTTP security integration tests ([#9](https://github.com/Neel1292/backend-cli/pull/9))
+
+
+
 Notable changes to create-server-setup are documented here.
 
 This project follows [Semantic Versioning](https://semver.org/).
