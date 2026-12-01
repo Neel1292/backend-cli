@@ -52,13 +52,16 @@ const pullRequests = new Map();
 for (const commit of comparison.commits ?? []) {
   const associated = await api(`/commits/${commit.sha}/pulls`);
   for (const pr of associated) {
-    if (pr.number === promotionPr || pr.base?.ref === "production" && pr.head?.ref === "staging") continue;
-    if (pr.merged_at && pr.base?.ref !== "production") pullRequests.set(pr.number, pr);
+    // Only feature/fix/chore PRs merged into development are release inputs.
+    // Skip all branch-promotion PRs (development -> staging and staging -> production).
+    if (pr.number === promotionPr) continue;
+    if (pr.merged_at && pr.base?.ref === "development") pullRequests.set(pr.number, pr);
   }
 }
 
 const validLabels = new Set(["release:patch", "release:minor", "release:major", "release:none"]);
 const invalid = [];
+const classified = [];
 const included = [];
 let bump = "none";
 const rank = { none: 0, patch: 1, minor: 2, major: 3 };
@@ -70,13 +73,23 @@ for (const pr of [...pullRequests.values()].sort((a, b) => a.number - b.number))
     continue;
   }
   const classification = labels[0].slice("release:".length);
-  included.push({ number: pr.number, title: pr.title, url: pr.html_url, classification });
+  const entry = { number: pr.number, title: pr.title, url: pr.html_url, classification };
+  classified.push(entry);
+
+  // release:none PRs are validated and reported, but do not appear in a package release changelog.
+  if (classification === "none") continue;
+
+  included.push(entry);
   if (rank[classification] > rank[bump]) bump = classification;
 }
 
 if (invalid.length) throw new Error(`Release labels are missing or conflicting. Fix these original PRs and rerun the production promotion workflow:\n${invalid.join("\n")}`);
 if (bump === "none") {
-  console.log("All included pull requests are labelled release:none. No npm release PR is required.");
+  if (classified.length) {
+    console.log(`All ${classified.length} classified original pull request(s) are release:none. No npm release PR is required.`);
+  } else {
+    console.log("No original releasable pull requests were found. No npm release PR is required.");
+  }
   process.exit(0);
 }
 
@@ -109,6 +122,7 @@ execFileSync("git", ["commit", "-m", `chore(release): prepare v${nextVersion}`])
 execFileSync("git", ["push", "--force", "origin", branch]);
 
 const openPulls = await api(`/pulls?state=open&base=production&head=${owner}:${branch}`);
+const excluded = classified.filter((pr) => pr.classification === "none");
 const body = [
   `## Release candidate: v${nextVersion}`,
   "",
@@ -116,9 +130,11 @@ const body = [
   `- **Release classification:** ${bump}`,
   `- **Source promotion:** #${promotionPr}`,
   `- **Included original PRs:** ${included.length}`,
+  `- **Excluded release:none PRs:** ${excluded.length}`,
   "",
   "### Included changes",
   ...included.map((pr) => `- [${pr.title}](${pr.url}) — ${pr.classification}`),
+  ...(excluded.length ? ["", "### Excluded release:none changes", ...excluded.map((pr) => `- [${pr.title}](${pr.url}) — release:none`)] : []),
   "",
   "### Review and safety",
   "- [ ] Review the package version and changelog.",
