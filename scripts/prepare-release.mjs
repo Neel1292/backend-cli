@@ -55,7 +55,14 @@ for (const commit of comparison.commits ?? []) {
     // Only feature/fix/chore PRs merged into development are release inputs.
     // Skip all branch-promotion PRs (development -> staging and staging -> production).
     if (pr.number === promotionPr) continue;
-    if (pr.merged_at && pr.base?.ref === "development") pullRequests.set(pr.number, pr);
+    const environmentBranches = new Set(["development", "staging", "production"]);
+    if (
+      pr.merged_at &&
+      pr.base?.ref === "development" &&
+      !environmentBranches.has(pr.head?.ref)
+    ) {
+      pullRequests.set(pr.number, pr);
+    }
   }
 }
 
