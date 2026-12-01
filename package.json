@@ -1,6 +1,6 @@
 {
   "name": "create-server-setup",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "description": "A cross-platform CLI for scaffolding a modular Express.js backend.",
   "main": "src/commands/create.js",
   "bin": {
