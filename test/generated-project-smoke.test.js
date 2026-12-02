@@ -47,11 +47,26 @@ test('generated Express project installs, starts, and serves its health endpoint
   const port = await getAvailablePort();
   await generateProject({ destination, projectName: 'smoke-api', port });
 
+  const generatedPackage = JSON.parse(await fs.readFile(path.join(destination, 'package.json'), 'utf8'));
+  const testDependencies = require('../package.json').devDependencies || {};
+
+  // The root test dependencies warm npm's cache for the generated runtime
+  // dependencies. Keep this integration install offline so every OS/Node
+  // matrix job tests the generated package without relying on a second
+  // external registry request.
+  for (const [name, version] of Object.entries(generatedPackage.dependencies || {})) {
+    assert.equal(
+      testDependencies[name],
+      version,
+      `Add ${name}@${version} to the root devDependencies to keep the smoke-test cache aligned.`
+    );
+  }
+
   const npmCli = process.env.npm_execpath;
   const installCommand = npmCli ? process.execPath : (process.platform === 'win32' ? 'npm.cmd' : 'npm');
   const installArgs = npmCli
-    ? [npmCli, 'install', '--ignore-scripts', '--no-audit', '--no-fund']
-    : ['install', '--ignore-scripts', '--no-audit', '--no-fund'];
+    ? [npmCli, 'install', '--offline', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund']
+    : ['install', '--offline', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'];
   const install = spawn(installCommand, installArgs, {
     cwd: destination,
     stdio: 'pipe',
@@ -62,7 +77,7 @@ test('generated Express project installs, starts, and serves its health endpoint
   install.stdout.on('data', (chunk) => { installOutput += chunk.toString(); });
   install.stderr.on('data', (chunk) => { installOutput += chunk.toString(); });
 
-  const installExitCode = await waitForExit(install, 120_000);
+  const installExitCode = await waitForExit(install, 30_000, () => installOutput);
   assert.equal(installExitCode, 0, `Generated project dependency installation failed:\n${installOutput}`);
 
   server = spawn(process.execPath, ['src/server.js'], {
@@ -113,7 +128,7 @@ async function getAvailablePort() {
   return port;
 }
 
-function waitForExit(child, timeoutMs) {
+function waitForExit(child, timeoutMs, getTimeoutOutput = () => '') {
   if (child.exitCode !== null || child.signalCode !== null) {
     return Promise.resolve(child.exitCode);
   }
@@ -121,7 +136,10 @@ function waitForExit(child, timeoutMs) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       child.kill();
-      reject(new Error(`Process timed out after ${timeoutMs}ms`));
+      const output = getTimeoutOutput();
+      reject(new Error(
+        `Process timed out after ${timeoutMs}ms${output ? `:\\n${output}` : ''}`
+      ));
     }, timeoutMs);
 
     child.once('error', (error) => {
