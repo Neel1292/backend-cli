@@ -7,7 +7,7 @@ const path = require('node:path');
 
 test('generated README contains a valid health response example', async () => {
   const readmePath = path.resolve(__dirname, '../templates/express/README.md');
-  const readme = await fs.readFile(readmePath, 'utf8');
+  const readme = (await fs.readFile(readmePath, 'utf8')).replace(/\r\n/g, '\n');
   const marker = 'Example response:\n\n```json\n';
   const jsonStart = readme.indexOf(marker);
 
