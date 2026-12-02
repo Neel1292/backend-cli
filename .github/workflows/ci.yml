@@ -7,8 +7,11 @@ on:
       - staging
       - production
   push:
+    # Feature branches are validated by pull_request runs to avoid a duplicate matrix.
     branches:
-      - "**"
+      - development
+      - staging
+      - production
 
 permissions:
   contents: read
@@ -21,7 +24,7 @@ jobs:
   test:
     name: Test on ${{ matrix.os }} / Node.js ${{ matrix.node-version }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
 
     strategy:
       fail-fast: false

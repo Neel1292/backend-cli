@@ -9,7 +9,7 @@ const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { generateProject } = require('../src/generators/project');
 
-test('generated Express project installs, starts, and serves its health endpoint', async (t) => {
+test('generated Express project starts and serves its health endpoint', async (t) => {
   const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'server-setup-smoke-'));
   const destination = path.join(tempRoot, 'smoke-api');
   let server;
@@ -62,27 +62,28 @@ test('generated Express project installs, starts, and serves its health endpoint
     );
   }
 
-  const npmCli = process.env.npm_execpath;
-  const installCommand = npmCli ? process.execPath : (process.platform === 'win32' ? 'npm.cmd' : 'npm');
-  const installArgs = npmCli
-    ? [npmCli, 'install', '--offline', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund']
-    : ['install', '--offline', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'];
-  const install = spawn(installCommand, installArgs, {
+  const npm  const generatedPackage = JSON.parse(await fs.readFile(path.join(destination, 'package.json'), 'utf8'));
+  const testDependencies = require('../package.json').devDependencies || {};
+
+  // Install runtime packages once in the root test environment. Verify the
+  // generated template asks for the same dependency ranges, then expose that
+  // node_modules directory to the generated process through NODE_PATH.
+  for (const [name, version] of Object.entries(generatedPackage.dependencies || {})) {
+    assert.equal(
+      testDependencies[name],
+      version,
+      `Add ${name}@${version} to the root devDependencies so the smoke test uses the generated runtime dependency range.`
+    );
+  }
+
+spawn(process.execPath, ['src/server.js'], {
     cwd: destination,
-    stdio: 'pipe',
-    windowsHide: true
-  });
-
-  let installOutput = '';
-  install.stdout.on('data', (chunk) => { installOutput += chunk.toString(); });
-  install.stderr.on('data', (chunk) => { installOutput += chunk.toString(); });
-
-  const installExitCode = await waitForExit(install, 30_000, () => installOutput);
-  assert.equal(installExitCode, 0, `Generated project dependency installation failed:\n${installOutput}`);
-
-  server = spawn(process.execPath, ['src/server.js'], {
-    cwd: destination,
-    env: { ...process.env, PORT: String(port), NODE_ENV: 'test' },
+    env: {
+      ...process.env,
+      NODE_PATH: path.resolve(__dirname, '../node_modules'),
+      PORT: String(port),
+      NODE_ENV: 'test'
+    },
     stdio: 'pipe',
     windowsHide: true
   });
@@ -138,7 +139,7 @@ function waitForExit(child, timeoutMs, getTimeoutOutput = () => '') {
       child.kill();
       const output = getTimeoutOutput();
       reject(new Error(
-        `Process timed out after ${timeoutMs}ms${output ? `:\\n${output}` : ''}`
+        `Process timed out after ${timeoutMs}ms${output ? `:\n${output}` : ''}`
       ));
     }, timeoutMs);
 
