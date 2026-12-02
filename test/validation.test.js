@@ -17,6 +17,38 @@ test('accepts current directory destination', () => {
   assert.equal(parseArgs(['.']).projectName, '.');
 });
 
+test('accepts portable folder names', () => {
+  for (const name of ['my-api', 'api.v1', 'backend_app', 'com10', 'lpt0']) {
+    assert.doesNotThrow(() => validateProjectName(name));
+  }
+});
+
+test('rejects Windows reserved device names on every platform', () => {
+  for (const name of [
+    'CON',
+    'con',
+    'PRN',
+    'AUX',
+    'NUL',
+    'CONIN$',
+    'CONOUT$',
+    'COM1',
+    'COM9.txt',
+    'COM¹',
+    'LPT1',
+    'LPT9.log',
+    'LPT³'
+  ]) {
+    assert.throws(() => validateProjectName(name), /Invalid folder name/);
+  }
+});
+
+test('rejects folder names ending in a dot for Windows compatibility', () => {
+  for (const name of ['api.', 'backend..']) {
+    assert.throws(() => validateProjectName(name), /Invalid folder name/);
+  }
+});
+
 test('uses the default port when none is supplied', () => {
   assert.equal(validatePort(parseArgs(['my-api']).port), 5000);
 });

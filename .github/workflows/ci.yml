@@ -8,9 +8,7 @@ on:
       - production
   push:
     branches:
-      - development
-      - staging
-      - production
+      - "**"
 
 permissions:
   contents: read
@@ -21,13 +19,14 @@ concurrency:
 
 jobs:
   test:
-    name: Test on Node.js ${{ matrix.node-version }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    name: Test on ${{ matrix.os }} / Node.js ${{ matrix.node-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
 
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
         node-version: [18, 22, 24]
 
     steps:
@@ -40,7 +39,7 @@ jobs:
           node-version: ${{ matrix.node-version }}
 
       - name: Install test dependencies
-        run: npm install --ignore-scripts
+        run: npm install --ignore-scripts --no-audit --no-fund
 
       - name: Run automated tests
         run: npm test

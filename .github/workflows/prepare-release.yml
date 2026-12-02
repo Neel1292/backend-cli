@@ -40,7 +40,6 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22.14.0
-          package-manager-cache: false
 
       - name: Prepare or update the consolidated release PR
         env:
@@ -64,4 +63,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: gh workflow run release.yml --ref production -f release_pr_number="$RELEASE_PR_NUMBER"
+        run: gh workflow run release.yml --repo Neel1292/backend-cli --ref production -f release_pr_number="$RELEASE_PR_NUMBER"
