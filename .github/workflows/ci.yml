@@ -21,17 +21,63 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: Test on ${{ matrix.os }} / Node.js ${{ matrix.node-version }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-
+  test-ubuntu:
+    name: Test on ubuntu-latest / Node.js ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
         node-version: [18, 22, 24]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install test dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Run automated tests
+        run: npm test
+
+  test-windows:
+    name: Test on windows-latest / Node.js ${{ matrix.node-version }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        node-version: [18, 22, 24]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install test dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Run automated tests
+        run: npm test
+
+  test-macos:
+    name: Test on macos-latest / Node.js ${{ matrix.node-version }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        node-version: [18, 22, 24]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
