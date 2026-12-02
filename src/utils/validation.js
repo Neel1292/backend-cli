@@ -1,5 +1,7 @@
 'use strict';
 
+const WINDOWS_RESERVED_PROJECT_NAME = /^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?$/i;
+
 function parseArgs(args) {
   const options = { projectName: null, template: 'express', port: '5000' };
   const positional = [];
@@ -34,8 +36,13 @@ function parseArgs(args) {
 function validateProjectName(name) {
   if (name === '.') return;
 
-  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) || name === '..') {
-    throw new Error('Invalid folder name. Use letters, numbers, dots, underscores, or hyphens; do not include a path.');
+  const hasPortableName = typeof name === 'string'
+    && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name)
+    && !name.endsWith('.')
+    && !WINDOWS_RESERVED_PROJECT_NAME.test(name);
+
+  if (!hasPortableName) {
+    throw new Error('Invalid folder name. Use letters, numbers, dots, underscores, or hyphens; avoid Windows reserved names and trailing dots.');
   }
 }
 
