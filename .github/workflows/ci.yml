@@ -70,8 +70,8 @@ jobs:
         run: npm test
 
   test-macos:
-    name: Test on macos-latest / Node.js ${{ matrix.node-version }}
-    runs-on: macos-latest
+    name: Test on macos-26-intel / Node.js ${{ matrix.node-version }}
+    runs-on: macos-26-intel
     timeout-minutes: 60
     strategy:
       fail-fast: false
