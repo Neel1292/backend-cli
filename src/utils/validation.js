@@ -1,6 +1,6 @@
 'use strict';
 
-const WINDOWS_RESERVED_PROJECT_NAME = /^(?:CON|PRN|AUX|NUL|CONIN\\$|CONOUT\\$|COM[1-9¹²³]|LPT[1-9¹²³])(?:\\..*)?$/i;
+const WINDOWS_RESERVED_PROJECT_NAME = /^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?$/i;
 
 function parseArgs(args) {
   const options = { projectName: null, template: 'express', port: '5000' };
@@ -47,7 +47,7 @@ function validateProjectName(name) {
 }
 
 function validatePort(value) {
-  if (!/^\\d+$/.test(String(value))) {
+  if (!/^\d+$/.test(String(value))) {
     throw new Error('Invalid port. Please provide an integer between 1 and 65535.');
   }
 
