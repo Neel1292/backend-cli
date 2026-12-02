@@ -14,69 +14,40 @@ test('generated Express project starts and serves its health endpoint', async (t
   const destination = path.join(tempRoot, 'smoke-api');
   let server;
 
-  // Keep process shutdown and directory removal in one ordered cleanup hook.
-  // Windows cannot remove a working directory while its Node process is alive.
   t.after(async () => {
-    const cleanupErrors = [];
-
     if (server && server.exitCode === null && server.signalCode === null) {
       server.kill();
-      try {
-        await waitForExit(server, 5_000);
-      } catch (error) {
-        cleanupErrors.push(error);
-      }
+      await waitForExit(server, 5_000).catch(() => {});
     }
 
-    try {
-      await fs.rm(tempRoot, {
-        recursive: true,
-        force: true,
-        maxRetries: 10,
-        retryDelay: 200
-      });
-    } catch (error) {
-      cleanupErrors.push(error);
-    }
-
-    if (cleanupErrors.length > 0) {
-      throw new AggregateError(cleanupErrors, 'Generated project cleanup failed.');
-    }
+    await fs.rm(tempRoot, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 200
+    });
   });
 
   const port = await getAvailablePort();
   await generateProject({ destination, projectName: 'smoke-api', port });
 
-  const generatedPackage = JSON.parse(await fs.readFile(path.join(destination, 'package.json'), 'utf8'));
+  const generatedPackage = JSON.parse(
+    await fs.readFile(path.join(destination, 'package.json'), 'utf8')
+  );
   const testDependencies = require('../package.json').devDependencies || {};
 
-  // The root test dependencies warm npm's cache for the generated runtime
-  // dependencies. Keep this integration install offline so every OS/Node
-  // matrix job tests the generated package without relying on a second
-  // external registry request.
+  // Install runtime dependencies once in the root test environment. Verify
+  // that the generated template requests matching versions, then expose the
+  // root node_modules directory to the generated server through NODE_PATH.
   for (const [name, version] of Object.entries(generatedPackage.dependencies || {})) {
     assert.equal(
       testDependencies[name],
       version,
-      `Add ${name}@${version} to the root devDependencies to keep the smoke-test cache aligned.`
+      `Add ${name}@${version} to root devDependencies so the smoke test uses the generated dependency range.`
     );
   }
 
-  const npm  const generatedPackage = JSON.parse(await fs.readFile(path.join(destination, 'package.json'), 'utf8'));
-  const testDependencies = require('../package.json').devDependencies || {};
-
-  // Install runtime packages once in the root test environment. Verify the
-  // generated template asks for the same dependency ranges, then expose that
-  // node_modules directory to the generated process through NODE_PATH.
-  for (const [name, version] of Object.entries(generatedPackage.dependencies || {})) {
-    assert.equal(
-      testDependencies[name],
-      version,
-      `Add ${name}@${version} to the root devDependencies so the smoke test uses the generated runtime dependency range.`
-    );
-  }
-
-spawn(process.execPath, ['src/server.js'], {
+  server = spawn(process.execPath, ['src/server.js'], {
     cwd: destination,
     env: {
       ...process.env,
@@ -129,7 +100,7 @@ async function getAvailablePort() {
   return port;
 }
 
-function waitForExit(child, timeoutMs, getTimeoutOutput = () => '') {
+function waitForExit(child, timeoutMs) {
   if (child.exitCode !== null || child.signalCode !== null) {
     return Promise.resolve(child.exitCode);
   }
@@ -137,10 +108,7 @@ function waitForExit(child, timeoutMs, getTimeoutOutput = () => '') {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       child.kill();
-      const output = getTimeoutOutput();
-      reject(new Error(
-        `Process timed out after ${timeoutMs}ms${output ? `:\n${output}` : ''}`
-      ));
+      reject(new Error(`Process timed out after ${timeoutMs}ms`));
     }, timeoutMs);
 
     child.once('error', (error) => {
