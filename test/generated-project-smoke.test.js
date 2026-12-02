@@ -9,11 +9,13 @@ const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { generateProject } = require('../src/generators/project');
 
-test('generated Express project starts and serves its health endpoint', async (t) => {
+test('generated Express project installs, starts, and serves its health endpoint', async (t) => {
   const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'server-setup-smoke-'));
   const destination = path.join(tempRoot, 'smoke-api');
   let server;
 
+  // Shut down the generated server before removing its working directory.
+  // Windows can keep files locked while a process still uses that directory.
   t.after(async () => {
     if (server && server.exitCode === null && server.signalCode === null) {
       server.kill();
@@ -35,26 +37,49 @@ test('generated Express project starts and serves its health endpoint', async (t
     await fs.readFile(path.join(destination, 'package.json'), 'utf8')
   );
   const testDependencies = require('../package.json').devDependencies || {};
+  const generatedDependencies = {
+    ...generatedPackage.dependencies,
+    ...generatedPackage.devDependencies
+  };
 
-  // Install runtime dependencies once in the root test environment. Verify
-  // that the generated template requests matching versions, then expose the
-  // root node_modules directory to the generated server through NODE_PATH.
-  for (const [name, version] of Object.entries(generatedPackage.dependencies || {})) {
+  // The root install warms npm's cache with every generated dependency.
+  // Verify matching ranges, then perform a real offline install in the
+  // generated project to avoid relying on a second registry request.
+  for (const [name, version] of Object.entries(generatedDependencies)) {
     assert.equal(
       testDependencies[name],
       version,
-      `Add ${name}@${version} to root devDependencies so the smoke test uses the generated dependency range.`
+      `Add ${name}@${version} to root devDependencies so the smoke test can install the generated project offline.`
     );
   }
 
+  const npmCli = process.env.npm_execpath;
+  const installCommand = npmCli
+    ? process.execPath
+    : (process.platform === 'win32' ? 'npm.cmd' : 'npm');
+  const installArgs = npmCli
+    ? [npmCli, 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund']
+    : ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund'];
+  const install = spawn(installCommand, installArgs, {
+    cwd: destination,
+    stdio: 'pipe',
+    windowsHide: true
+  });
+
+  let installOutput = '';
+  install.stdout.on('data', (chunk) => { installOutput += chunk.toString(); });
+  install.stderr.on('data', (chunk) => { installOutput += chunk.toString(); });
+
+  const installExitCode = await waitForExit(install, 60_000);
+  assert.equal(
+    installExitCode,
+    0,
+    `Generated project dependency installation failed:\n${installOutput}`
+  );
+
   server = spawn(process.execPath, ['src/server.js'], {
     cwd: destination,
-    env: {
-      ...process.env,
-      NODE_PATH: path.resolve(__dirname, '../node_modules'),
-      PORT: String(port),
-      NODE_ENV: 'test'
-    },
+    env: { ...process.env, PORT: String(port), NODE_ENV: 'test' },
     stdio: 'pipe',
     windowsHide: true
   });
