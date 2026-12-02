@@ -11,11 +11,40 @@ const { generateProject } = require('../src/generators/project');
 
 test('generated Express project installs, starts, and serves its health endpoint', async (t) => {
   const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'server-setup-smoke-'));
-  t.after(() => fs.rm(tempRoot, { recursive: true, force: true }));
-
   const destination = path.join(tempRoot, 'smoke-api');
-  const port = await getAvailablePort();
+  let server;
 
+  // Keep process shutdown and directory removal in one ordered cleanup hook.
+  // Windows cannot remove a working directory while its Node process is alive.
+  t.after(async () => {
+    const cleanupErrors = [];
+
+    if (server && server.exitCode === null && server.signalCode === null) {
+      server.kill();
+      try {
+        await waitForExit(server, 5_000);
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
+    }
+
+    try {
+      await fs.rm(tempRoot, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 200
+      });
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+
+    if (cleanupErrors.length > 0) {
+      throw new AggregateError(cleanupErrors, 'Generated project cleanup failed.');
+    }
+  });
+
+  const port = await getAvailablePort();
   await generateProject({ destination, projectName: 'smoke-api', port });
 
   const npmCli = process.env.npm_execpath;
@@ -36,7 +65,7 @@ test('generated Express project installs, starts, and serves its health endpoint
   const installExitCode = await waitForExit(install, 120_000);
   assert.equal(installExitCode, 0, `Generated project dependency installation failed:\n${installOutput}`);
 
-  const server = spawn(process.execPath, ['src/server.js'], {
+  server = spawn(process.execPath, ['src/server.js'], {
     cwd: destination,
     env: { ...process.env, PORT: String(port), NODE_ENV: 'test' },
     stdio: 'pipe',
@@ -46,13 +75,6 @@ test('generated Express project installs, starts, and serves its health endpoint
   let serverOutput = '';
   server.stdout.on('data', (chunk) => { serverOutput += chunk.toString(); });
   server.stderr.on('data', (chunk) => { serverOutput += chunk.toString(); });
-
-  t.after(async () => {
-    if (server.exitCode === null && !server.killed) {
-      server.kill();
-      await waitForExit(server, 5_000).catch(() => {});
-    }
-  });
 
   let response;
   let lastError;
@@ -92,7 +114,9 @@ async function getAvailablePort() {
 }
 
 function waitForExit(child, timeoutMs) {
-  if (child.exitCode !== null) return Promise.resolve(child.exitCode);
+  if (child.exitCode !== null || child.signalCode !== null) {
+    return Promise.resolve(child.exitCode);
+  }
 
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
