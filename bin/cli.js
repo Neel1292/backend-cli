@@ -24,6 +24,7 @@ Examples:
   npm create server-setup my-api
   npm create server-setup .
   npm create server-setup my-api -- --port 8080
+  npm create server-setup . -- --port 8080
 
 After generation:
   cd <folder-name>
@@ -31,7 +32,7 @@ After generation:
   npm run dev
 
 The CLI does not install dependencies or start the server.
-On current npm versions, use the -- separator before initializer options.
+The -- separator forwards options to the initializer, not to npm.
 `);
 }
 
