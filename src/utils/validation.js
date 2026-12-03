@@ -2,8 +2,15 @@
 
 const WINDOWS_RESERVED_PROJECT_NAME = /^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?$/i;
 
-function parseArgs(args) {
-  const options = { projectName: null, template: 'express', port: '5000' };
+function parseArgs(args, env = process.env) {
+  // npm consumes unknown CLI config flags such as --port before invoking
+  // an `npm create` initializer, then exposes them as npm_config_* variables.
+  // Keep explicit initializer arguments authoritative when the `--` form is used.
+  const options = {
+    projectName: null,
+    template: 'express',
+    port: env.npm_config_port || '5000'
+  };
   const positional = [];
 
   for (let i = 0; i < args.length; i += 1) {
