@@ -47,7 +47,13 @@ Use a custom port:
 npm create server-setup my-api -- --port 8080
 ~~~
 
-On current npm versions, use the -- separator to forward options to the initializer.
+Use a custom port while generating in the current directory:
+
+~~~bash
+npm create server-setup . -- --port 8080
+~~~
+
+**Important:** Keep the `--` separator before initializer options. `npm create` is an alias for `npm init`; npm uses this separator to distinguish npm's own options from arguments intended for `create-server-setup`. Without it, npm may consume or interpret `--port` itself, so the initializer is not guaranteed to receive the option.
 
 ## CLI options
 
