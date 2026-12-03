@@ -21,74 +21,120 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test-ubuntu:
-    name: Test on ubuntu-latest / Node.js ${{ matrix.node-version }}
+  test-node-18:
+    name: Test Node.js 18 / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Install test dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Run automated tests
+        run: npm test
+
+  test-node-22:
+    name: Test Node.js 22 / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install test dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Run automated tests
+        run: npm test
+
+  test-node-24:
+    name: Test Node.js 24 / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install test dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Run automated tests
+        run: npm test
+
+  # Keep these stable job names because staging branch protection requires them.
+  test-node-18-required:
+    name: Test on Node.js 18
+    needs: test-node-18
+    if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        node-version: [18, 22, 24]
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - name: Verify all operating systems passed
+        env:
+          MATRIX_RESULT: ${{ needs.test-node-18.result }}
+        run: |
+          if [ "$MATRIX_RESULT" != "success" ]; then
+            echo "Node.js 18 cross-platform tests did not all pass: $MATRIX_RESULT"
+            exit 1
+          fi
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-
-      - name: Install test dependencies
-        run: npm install --ignore-scripts --no-audit --no-fund
-
-      - name: Run automated tests
-        run: npm test
-
-  test-windows:
-    name: Test on windows-latest / Node.js ${{ matrix.node-version }}
-    runs-on: windows-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        node-version: [18, 22, 24]
+  test-node-22-required:
+    name: Test on Node.js 22
+    needs: test-node-22
+    if: always()
+    runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - name: Verify all operating systems passed
+        env:
+          MATRIX_RESULT: ${{ needs.test-node-22.result }}
+        run: |
+          if [ "$MATRIX_RESULT" != "success" ]; then
+            echo "Node.js 22 cross-platform tests did not all pass: $MATRIX_RESULT"
+            exit 1
+          fi
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-
-      - name: Install test dependencies
-        run: npm install --ignore-scripts --no-audit --no-fund
-
-      - name: Run automated tests
-        run: npm test
-
-  test-macos:
-    name: Test on macos-26-intel / Node.js ${{ matrix.node-version }}
-    runs-on: macos-26-intel
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        node-version: [18, 22, 24]
+  test-node-24-required:
+    name: Test on Node.js 24
+    needs: test-node-24
+    if: always()
+    runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-
-      - name: Install test dependencies
-        run: npm install --ignore-scripts --no-audit --no-fund
-
-      - name: Run automated tests
-        run: npm test
+      - name: Verify all operating systems passed
+        env:
+          MATRIX_RESULT: ${{ needs.test-node-24.result }}
+        run: |
+          if [ "$MATRIX_RESULT" != "success" ]; then
+            echo "Node.js 24 cross-platform tests did not all pass: $MATRIX_RESULT"
+            exit 1
+          fi
