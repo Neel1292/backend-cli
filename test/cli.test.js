@@ -32,6 +32,7 @@ test('prints help when --help is provided', async (t) => {
   assert.match(result.stdout, /create-server-setup/);
   assert.match(result.stdout, /Usage:/);
   assert.match(result.stdout, /--port <number>/);
+  assert.match(result.stdout, /npm create server-setup \. -- --port 8080/);
 });
 
 test('prints help when no arguments are provided', async (t) => {
