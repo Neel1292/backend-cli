@@ -12,6 +12,14 @@ test('parses a named destination and custom port', () => {
   });
 });
 
+test('uses npm_config_port when npm consumes the --port flag', () => {
+  assert.equal(parseArgs(['my-api'], { npm_config_port: '8080' }).port, '8080');
+});
+
+test('explicit --port argument takes precedence over npm_config_port', () => {
+  assert.equal(parseArgs(['my-api', '--port', '9090'], { npm_config_port: '8080' }).port, '9090');
+});
+
 test('accepts current directory destination', () => {
   assert.doesNotThrow(() => validateProjectName('.'));
   assert.equal(parseArgs(['.']).projectName, '.');
