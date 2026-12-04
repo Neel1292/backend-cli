@@ -1,7 +1,16 @@
 'use strict';
 
-function parseArgs(args) {
-  const options = { projectName: null, template: 'express', port: '5000' };
+const WINDOWS_RESERVED_PROJECT_NAME = /^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?$/i;
+
+function parseArgs(args, env = process.env) {
+  // npm consumes unknown CLI config flags such as --port before invoking
+  // an `npm create` initializer, then exposes them as npm_config_* variables.
+  // Keep explicit initializer arguments authoritative when the `--` form is used.
+  const options = {
+    projectName: null,
+    template: 'express',
+    port: env.npm_config_port || '5000'
+  };
   const positional = [];
 
   for (let i = 0; i < args.length; i += 1) {
@@ -34,8 +43,13 @@ function parseArgs(args) {
 function validateProjectName(name) {
   if (name === '.') return;
 
-  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name) || name === '..') {
-    throw new Error('Invalid folder name. Use letters, numbers, dots, underscores, or hyphens; do not include a path.');
+  const hasPortableName = typeof name === 'string'
+    && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name)
+    && !name.endsWith('.')
+    && !WINDOWS_RESERVED_PROJECT_NAME.test(name);
+
+  if (!hasPortableName) {
+    throw new Error('Invalid folder name. Use letters, numbers, dots, underscores, or hyphens; avoid Windows reserved names and trailing dots.');
   }
 }
 

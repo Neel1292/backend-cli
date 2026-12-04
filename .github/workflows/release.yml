@@ -25,6 +25,7 @@ jobs:
     outputs:
       version: ${{ steps.release.outputs.version }}
       tag: ${{ steps.release.outputs.tag }}
+      commit_sha: ${{ steps.release.outputs.commit_sha }}
     steps:
       - name: Check out production
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -53,6 +54,7 @@ jobs:
             echo "::error::The release PR merge commit is not on production."
             exit 1
           fi
+          git checkout --detach "$MERGE_SHA"
           VERSION="$(node -p "require('./package.json').version")"
           TAG="v$VERSION"
           REGISTRY="$(curl --fail --silent --show-error https://registry.npmjs.org/create-server-setup)"
@@ -66,13 +68,13 @@ jobs:
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=$MERGE_SHA" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22.14.0
           registry-url: https://registry.npmjs.org
-          package-manager-cache: false
 
       - name: Install CLI test dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
@@ -86,15 +88,39 @@ jobs:
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm audit --audit-level=high
 
-      - name: Run automated tests
-        run: npm test
-
       - name: Verify package contents
         run: npm pack --dry-run
 
+  test:
+    name: Test release on ${{ matrix.os }} / Node.js ${{ matrix.node-version }}
+    needs: verify
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node-version: [18, 22, 24]
+    steps:
+      - name: Check out verified production commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.verify.outputs.commit_sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install test dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Run automated tests
+        run: npm test
+
   publish:
     name: Publish verified package
-    needs: verify
+    needs: [verify, test]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -103,17 +129,16 @@ jobs:
       contents: write
       id-token: write
     steps:
-      - name: Check out production
+      - name: Check out verified production commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: production
+          ref: ${{ needs.verify.outputs.commit_sha }}
 
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        uses: actions/setup-node@v4
         with:
           node-version: 22.14.0
           registry-url: https://registry.npmjs.org
-          package-manager-cache: false
 
       - name: Install npm version with Trusted Publishing support
         run: |
@@ -132,8 +157,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.verify.outputs.tag }}
+          COMMIT_SHA: ${{ needs.verify.outputs.commit_sha }}
         run: |
-          git fetch origin production
-          git tag -a "$TAG" origin/production -m "Release $TAG"
+          git tag -a "$TAG" "$COMMIT_SHA" -m "Release $TAG"
           git push origin "$TAG"
           gh release create "$TAG" --verify-tag --generate-notes --title "$TAG"

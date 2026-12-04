@@ -15,12 +15,13 @@ async function createTempDirectory(t) {
   return directory;
 }
 
-function runCli(args, cwd) {
+function runCli(args, cwd, env = {}) {
   return spawnSync(process.execPath, [cliPath, ...args], {
     cwd,
     encoding: 'utf8',
     timeout: 10_000,
-    windowsHide: true
+    windowsHide: true,
+    env: { ...process.env, ...env }
   });
 }
 
@@ -32,6 +33,7 @@ test('prints help when --help is provided', async (t) => {
   assert.match(result.stdout, /create-server-setup/);
   assert.match(result.stdout, /Usage:/);
   assert.match(result.stdout, /--port <number>/);
+  assert.match(result.stdout, /npm create server-setup \. --port 8080/);
 });
 
 test('prints help when no arguments are provided', async (t) => {
@@ -69,6 +71,15 @@ test('generates a project with a custom port', async (t) => {
   assert.equal(result.status, 0, result.stderr);
   const envFile = await fs.readFile(path.join(cwd, 'custom-api', '.env'), 'utf8');
   assert.match(envFile, /PORT=8088/);
+});
+
+test('uses npm_config_port when npm consumes --port before invoking the initializer', async (t) => {
+  const cwd = await createTempDirectory(t);
+  const result = runCli(['npm-flag-api'], cwd, { npm_config_port: '8080' });
+
+  assert.equal(result.status, 0, result.stderr);
+  const envFile = await fs.readFile(path.join(cwd, 'npm-flag-api', '.env'), 'utf8');
+  assert.match(envFile, /PORT=8080/);
 });
 
 test('rejects an existing non-empty directory without modifying its contents', async (t) => {
