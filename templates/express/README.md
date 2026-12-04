@@ -30,7 +30,7 @@ Copy `.env.example` to `.env` if needed, then configure. Set `CORS_ORIGINS` to a
 | Variable | Description | Default |
 | --- | --- | --- |
 | NODE_ENV | Application environment | development |
-| PORT | Server port | {{PORT}} | | Comma-separated browser origins allowed to access the API | Empty (no cross-origin browser access) |
+| PORT | Server port | {{PORT}} |
 | CORS_ORIGINS | Comma-separated browser origins allowed to access the API | Empty (no cross-origin browser access) |
 
 ## API
@@ -42,6 +42,7 @@ Example response:
 ```json
 {
   "success": true,
+  "message": "API is healthy"
 }
 ```
 

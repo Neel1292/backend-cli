@@ -12,9 +12,49 @@ test('parses a named destination and custom port', () => {
   });
 });
 
+test('uses npm_config_port when npm consumes the --port flag', () => {
+  assert.equal(parseArgs(['my-api'], { npm_config_port: '8080' }).port, '8080');
+});
+
+test('explicit --port argument takes precedence over npm_config_port', () => {
+  assert.equal(parseArgs(['my-api', '--port', '9090'], { npm_config_port: '8080' }).port, '9090');
+});
+
 test('accepts current directory destination', () => {
   assert.doesNotThrow(() => validateProjectName('.'));
   assert.equal(parseArgs(['.']).projectName, '.');
+});
+
+test('accepts portable folder names', () => {
+  for (const name of ['my-api', 'api.v1', 'backend_app', 'com10', 'lpt0']) {
+    assert.doesNotThrow(() => validateProjectName(name));
+  }
+});
+
+test('rejects Windows reserved device names on every platform', () => {
+  for (const name of [
+    'CON',
+    'con',
+    'PRN',
+    'AUX',
+    'NUL',
+    'CONIN$',
+    'CONOUT$',
+    'COM1',
+    'COM9.txt',
+    'COM¹',
+    'LPT1',
+    'LPT9.log',
+    'LPT³'
+  ]) {
+    assert.throws(() => validateProjectName(name), /Invalid folder name/);
+  }
+});
+
+test('rejects folder names ending in a dot for Windows compatibility', () => {
+  for (const name of ['api.', 'backend..']) {
+    assert.throws(() => validateProjectName(name), /Invalid folder name/);
+  }
 });
 
 test('uses the default port when none is supplied', () => {

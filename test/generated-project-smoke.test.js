@@ -11,18 +11,55 @@ const { generateProject } = require('../src/generators/project');
 
 test('generated Express project installs, starts, and serves its health endpoint', async (t) => {
   const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'server-setup-smoke-'));
-  t.after(() => fs.rm(tempRoot, { recursive: true, force: true }));
-
   const destination = path.join(tempRoot, 'smoke-api');
-  const port = await getAvailablePort();
+  let server;
 
+  // Shut down the generated server before removing its working directory.
+  // Windows can keep files locked while a process still uses that directory.
+  t.after(async () => {
+    if (server && server.exitCode === null && server.signalCode === null) {
+      server.kill();
+      await waitForExit(server, 5_000).catch(() => {});
+    }
+
+    await fs.rm(tempRoot, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 200
+    });
+  });
+
+  const port = await getAvailablePort();
   await generateProject({ destination, projectName: 'smoke-api', port });
 
+  const generatedPackage = JSON.parse(
+    await fs.readFile(path.join(destination, 'package.json'), 'utf8')
+  );
+  const testDependencies = require('../package.json').devDependencies || {};
+  const generatedDependencies = {
+    ...generatedPackage.dependencies,
+    ...generatedPackage.devDependencies
+  };
+
+  // The root install warms npm's cache with every generated dependency.
+  // Verify matching ranges, then perform a real offline install in the
+  // generated project to avoid relying on a second registry request.
+  for (const [name, version] of Object.entries(generatedDependencies)) {
+    assert.equal(
+      testDependencies[name],
+      version,
+      `Add ${name}@${version} to root devDependencies so the smoke test can install the generated project offline.`
+    );
+  }
+
   const npmCli = process.env.npm_execpath;
-  const installCommand = npmCli ? process.execPath : (process.platform === 'win32' ? 'npm.cmd' : 'npm');
+  const installCommand = npmCli
+    ? process.execPath
+    : (process.platform === 'win32' ? 'npm.cmd' : 'npm');
   const installArgs = npmCli
-    ? [npmCli, 'install', '--ignore-scripts', '--no-audit', '--no-fund']
-    : ['install', '--ignore-scripts', '--no-audit', '--no-fund'];
+    ? [npmCli, 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund']
+    : ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund'];
   const install = spawn(installCommand, installArgs, {
     cwd: destination,
     stdio: 'pipe',
@@ -33,10 +70,14 @@ test('generated Express project installs, starts, and serves its health endpoint
   install.stdout.on('data', (chunk) => { installOutput += chunk.toString(); });
   install.stderr.on('data', (chunk) => { installOutput += chunk.toString(); });
 
-  const installExitCode = await waitForExit(install, 120_000);
-  assert.equal(installExitCode, 0, `Generated project dependency installation failed:\n${installOutput}`);
+  const installExitCode = await waitForExit(install, 60_000);
+  assert.equal(
+    installExitCode,
+    0,
+    `Generated project dependency installation failed:\n${installOutput}`
+  );
 
-  const server = spawn(process.execPath, ['src/server.js'], {
+  server = spawn(process.execPath, ['src/server.js'], {
     cwd: destination,
     env: { ...process.env, PORT: String(port), NODE_ENV: 'test' },
     stdio: 'pipe',
@@ -46,13 +87,6 @@ test('generated Express project installs, starts, and serves its health endpoint
   let serverOutput = '';
   server.stdout.on('data', (chunk) => { serverOutput += chunk.toString(); });
   server.stderr.on('data', (chunk) => { serverOutput += chunk.toString(); });
-
-  t.after(async () => {
-    if (server.exitCode === null && !server.killed) {
-      server.kill();
-      await waitForExit(server, 5_000).catch(() => {});
-    }
-  });
 
   let response;
   let lastError;
@@ -92,7 +126,9 @@ async function getAvailablePort() {
 }
 
 function waitForExit(child, timeoutMs) {
-  if (child.exitCode !== null) return Promise.resolve(child.exitCode);
+  if (child.exitCode !== null || child.signalCode !== null) {
+    return Promise.resolve(child.exitCode);
+  }
 
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
