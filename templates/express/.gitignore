@@ -1,4 +1,1 @@
-node_modules/
-.env
-coverage/
-.DS_Store
+node_modules/\n.env\n.env.*\n*.env\n*.env.*\n!.env.example\ncoverage/\n.DS_Store\n
