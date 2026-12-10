@@ -20,8 +20,8 @@ function getDependencies(selection) {
   if (database === 'mongodb') return orm === 'mongoose' ? { dependencies: { mongoose: '^8.9.5' }, devDependencies: {} } : { dependencies: { mongodb: '^6.12.0' }, devDependencies: {} };
   const driver = database === 'postgresql' ? 'pg' : 'mysql2';
   const driverVersion = database === 'postgresql' ? '^8.13.1' : '^3.14.0';
-  if (orm === 'prisma') return { dependencies: { '@prisma/client': '^6.19.3' }, devDependencies: { prisma: '^6.19.3' } };
-  if (orm === 'drizzle') return { dependencies: { 'drizzle-orm': '^0.45.4', [driver]: driverVersion }, devDependencies: { 'drizzle-kit': '^0.31.11' } };
+  if (orm === 'prisma') return { dependencies: { '@prisma/client': '^6.0.0' }, devDependencies: { prisma: '^6.0.0' } };
+  if (orm === 'drizzle') return { dependencies: { 'drizzle-orm': '^0.45.3', [driver]: driverVersion }, devDependencies: { 'drizzle-kit': '^0.31.0' } };
   if (orm === 'sequelize') return { dependencies: { sequelize: '^6.37.5', [driver]: driverVersion }, devDependencies: {} };
   if (orm === 'typeorm') return { dependencies: { typeorm: '^0.3.20', 'reflect-metadata': '^0.2.2', [driver]: driverVersion }, devDependencies: {} };
   return { dependencies: { [driver]: driverVersion }, devDependencies: {} };
