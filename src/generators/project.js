@@ -2,106 +2,57 @@
 
 const fs = require('node:fs/promises');
 const path = require('node:path');
-
+const { getDependencies, getEnvironment, getOptionalFiles } = require('../utils/database');
 async function walk(directory, base = directory) {
-  const entries = await fs.readdir(directory, { withFileTypes: true });
-  const files = [];
-
-  for (const entry of entries) {
-    const absolute = path.join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...await walk(absolute, base));
-    else files.push(path.relative(base, absolute));
-  }
-
+  const entries = await fs.readdir(directory, { withFileTypes: true }); const files = [];
+  for (const entry of entries) { const absolute = path.join(directory, entry.name); if (entry.isDirectory()) files.push(...await walk(absolute, base)); else files.push(path.relative(base, absolute)); }
   return files;
 }
-
 async function ensureDirectory(directory, createdDirectories) {
-  try {
-    await fs.mkdir(directory);
-    createdDirectories.push(directory);
-  } catch (error) {
-    if (error.code === 'EEXIST') {
-      const stats = await fs.stat(directory);
-      if (!stats.isDirectory()) {
-        throw new Error(`The path "${directory}" exists and is not a directory.`);
-      }
-      return;
-    }
-
+  try { await fs.mkdir(directory); createdDirectories.push(directory); }
+  catch (error) {
+    if (error.code === 'EEXIST') { const stats = await fs.stat(directory); if (!stats.isDirectory()) throw new Error('The path "' + directory + '" exists and is not a directory.'); return; }
     if (error.code !== 'ENOENT') throw error;
-
-    const parent = path.dirname(directory);
-    if (parent === directory) throw error;
-
-    await ensureDirectory(parent, createdDirectories);
-    await ensureDirectory(directory, createdDirectories);
+    const parent = path.dirname(directory); if (parent === directory) throw error;
+    await ensureDirectory(parent, createdDirectories); await ensureDirectory(directory, createdDirectories);
   }
 }
-
 async function removeCreatedArtifacts(createdFiles, createdDirectories) {
   const cleanupErrors = [];
-
-  for (const file of createdFiles.reverse()) {
-    try {
-      await fs.unlink(file);
-    } catch (error) {
-      if (error.code !== 'ENOENT') cleanupErrors.push(error);
-    }
-  }
-
-  for (const directory of createdDirectories.reverse()) {
-    try {
-      await fs.rmdir(directory);
-    } catch (error) {
-      // A directory may now contain data created by another process. Never
-      // recursively remove it during rollback.
-      if (error.code !== 'ENOENT' && error.code !== 'ENOTEMPTY') {
-        cleanupErrors.push(error);
-      }
-    }
-  }
-
+  for (const file of createdFiles.reverse()) { try { await fs.unlink(file); } catch (error) { if (error.code !== 'ENOENT') cleanupErrors.push(error); } }
+  for (const directory of createdDirectories.reverse()) { try { await fs.rmdir(directory); } catch (error) { if (error.code !== 'ENOENT' && error.code !== 'ENOTEMPTY') cleanupErrors.push(error); } }
   return cleanupErrors;
 }
-
-async function generateProject({ destination, projectName, port }) {
+async function generateProject({ destination, projectName, port, database = null }) {
   const templateRoot = path.resolve(__dirname, '../../templates/express');
-  const files = (await walk(templateRoot)).sort();
-  const createdFiles = [];
-  const createdDirectories = [];
-
+  const templateFiles = (await walk(templateRoot)).sort(); const optionalFiles = getOptionalFiles(database); const files = new Map();
+  for (const relativePath of templateFiles) {
+    let content = await fs.readFile(path.join(templateRoot, relativePath), 'utf8');
+    content = content.replaceAll('{{PROJECT_NAME}}', projectName).replaceAll('{{PORT}}', String(port));
+    if (database && (relativePath === '.env' || relativePath === '.env.example')) content = content.trimEnd() + getEnvironment(database);
+    if (database && relativePath === '.gitignore') content = 'node_modules/\n.env\n.env.*\n*.env\n*.env.*\n!.env.example\ncoverage/\n.DS_Store\n';
+    if (database && relativePath === 'package.json') {
+      const packageJson = JSON.parse(content); const additions = getDependencies(database);
+      Object.assign(packageJson.dependencies, additions.dependencies); Object.assign(packageJson.devDependencies, additions.devDependencies);
+      if (database.orm === 'prisma') packageJson.scripts['db:generate'] = 'prisma generate';
+      if (database.orm === 'drizzle') { packageJson.scripts['db:generate'] = 'drizzle-kit generate'; packageJson.scripts['db:migrate'] = 'drizzle-kit migrate'; packageJson.scripts['db:studio'] = 'drizzle-kit studio'; }
+      content = JSON.stringify(packageJson, null, 2) + '\n';
+    }
+    files.set(relativePath, content);
+  }
+  for (const [relativePath, content] of Object.entries(optionalFiles)) files.set(relativePath, content);
+  const createdFiles = []; const createdDirectories = [];
   try {
     await ensureDirectory(destination, createdDirectories);
-
-    for (const relativePath of files) {
-      const source = path.join(templateRoot, relativePath);
-      const target = path.join(destination, relativePath);
-      await ensureDirectory(path.dirname(target), createdDirectories);
-
-      const content = await fs.readFile(source, 'utf8');
-      const rendered = content
-        .replaceAll('{{PROJECT_NAME}}', projectName)
-        .replaceAll('{{PORT}}', String(port));
-
-      // Open exclusively and record ownership immediately after creation so
-      // rollback can also remove a file if writing its contents later fails.
-      const handle = await fs.open(target, 'wx');
-      createdFiles.push(target);
-      try {
-        await handle.writeFile(rendered, 'utf8');
-      } finally {
-        await handle.close();
-      }
+    for (const [relativePath, rendered] of [...files.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+      const target = path.join(destination, relativePath); await ensureDirectory(path.dirname(target), createdDirectories);
+      const handle = await fs.open(target, 'wx'); createdFiles.push(target);
+      try { await handle.writeFile(rendered, 'utf8'); } finally { await handle.close(); }
     }
   } catch (error) {
     const cleanupErrors = await removeCreatedArtifacts(createdFiles, createdDirectories);
-    const cleanupMessage = cleanupErrors.length > 0
-      ? ` Cleanup was incomplete: ${cleanupErrors.map((item) => item.message).join('; ')}`
-      : '';
-
-    throw new Error(`Project generation failed: ${error.message}.${cleanupMessage}`, { cause: error });
+    const suffix = cleanupErrors.length ? ' Cleanup was incomplete: ' + cleanupErrors.map((item) => item.message).join('; ') : '';
+    throw new Error('Project generation failed: ' + error.message + '.' + suffix, { cause: error });
   }
 }
-
 module.exports = { generateProject };
