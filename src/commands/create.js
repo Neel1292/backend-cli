@@ -6,6 +6,66 @@ const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
 const { generateProject } = require('../generators/project');
 const { parseArgs, validateProjectName, validatePort } = require('../utils/validation');
+const { resolveDatabase } = require('../utils/database');
+
+async function ask(question, choices) {
+  const rl = readline.createInterface({ input: stdin, output: stdout });
+  try {
+    stdout.write(`\n${question}\n`);
+    choices.forEach((choice, index) => stdout.write(`  ${index + 1}. ${choice.label}\n`));
+    const answer = (await rl.question('Choose an option (number): ')).trim();
+    const selected = choices[Number(answer) - 1];
+    if (!selected) throw new Error('Invalid selection. Run the command again and choose a listed option.');
+    return selected.value;
+  } finally {
+    rl.close();
+  }
+}
+
+async function configureDatabase(options) {
+  const hasDatabaseFlags = Boolean(options.dbType || options.database || options.orm);
+  if (!hasDatabaseFlags) {
+    if (!stdin.isTTY || !stdout.isTTY) return null;
+    const intent = await ask('Would you like to configure a database now?', [
+      { label: 'Yes', value: 'yes' },
+      { label: 'No', value: 'no' },
+      { label: 'Not now', value: 'later' }
+    ]);
+    if (intent !== 'yes') {
+      console.log('Skipping database setup. A standard Express project will be generated.');
+      return null;
+    }
+    options.dbType = await ask('Choose a database type:', [
+      { label: 'SQL', value: 'sql' },
+      { label: 'NoSQL', value: 'nosql' }
+    ]);
+  }
+
+  if (!options.dbType) {
+    throw new Error('Database options are incomplete. Provide --db-type sql|nosql or --db <postgresql|mysql|mongodb>.');
+  }
+
+  if (!options.database) {
+    options.database = await ask('Choose a database:', options.dbType === 'sql'
+      ? [{ label: 'PostgreSQL', value: 'postgresql' }, { label: 'MySQL', value: 'mysql' }]
+      : [{ label: 'MongoDB', value: 'mongodb' }]);
+  }
+
+  if (!options.orm) {
+    const choices = options.database === 'mongodb'
+      ? [{ label: 'Mongoose (ODM)', value: 'mongoose' }, { label: 'Native MongoDB driver', value: 'native' }]
+      : [
+          { label: 'Prisma ORM', value: 'prisma' },
+          { label: 'Drizzle ORM', value: 'drizzle' },
+          { label: 'Sequelize ORM', value: 'sequelize' },
+          { label: 'TypeORM', value: 'typeorm' },
+          { label: 'Native database driver', value: 'native' }
+        ];
+    options.orm = await ask('Choose your ORM / ODM / driver:', choices);
+  }
+
+  return resolveDatabase(options);
+}
 
 async function confirmEmptyDirectory(directory) {
   if (!stdin.isTTY || !stdout.isTTY) {
@@ -23,11 +83,7 @@ async function confirmEmptyDirectory(directory) {
 
 function getCurrentDirectoryProjectName(destination) {
   const folderName = path.basename(destination);
-  const safeName = folderName
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, '-')
-    .replace(/^[._-]+|[._-]+$/g, '');
-
+  const safeName = folderName.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[._-]+|[._-]+$/g, '');
   return safeName || 'backend-app';
 }
 
@@ -43,18 +99,14 @@ async function createProject(args) {
     throw new Error(`Unknown template "${options.template}". Available template: express.`);
   }
 
+  const database = await configureDatabase(options);
   const destination = path.resolve(process.cwd(), options.projectName);
-  const projectName = options.projectName === '.'
-    ? getCurrentDirectoryProjectName(destination)
-    : path.basename(options.projectName);
-
+  const projectName = options.projectName === '.' ? getCurrentDirectoryProjectName(destination) : path.basename(options.projectName);
   let directoryExists = false;
 
   try {
     const stats = await fs.stat(destination);
-    if (!stats.isDirectory()) {
-      throw new Error('The destination path already exists and is not a directory. Choose a different folder.');
-    }
+    if (!stats.isDirectory()) throw new Error('The destination path already exists and is not a directory. Choose a different folder.');
     directoryExists = true;
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
@@ -65,7 +117,6 @@ async function createProject(args) {
     if (entries.length > 0) {
       throw new Error('The destination directory already contains files or folders.\nPlease choose a different folder or an empty directory.\nNo files were modified.');
     }
-
     const confirmed = await confirmEmptyDirectory(options.projectName);
     if (!confirmed) {
       console.log('Cancelled. No files were modified.');
@@ -73,13 +124,11 @@ async function createProject(args) {
     }
   }
 
-  await generateProject({ destination, projectName, port });
+  await generateProject({ destination, projectName, port, database });
   console.log(`\nSuccess! Backend project "${projectName}" is ready.\n`);
-  if (options.projectName !== '.') {
-    console.log(`  cd ${options.projectName}`);
-  }
+  if (options.projectName !== '.') console.log(`  cd ${options.projectName}`);
   console.log('  npm install\n  npm run dev\n');
   console.log('The CLI did not install dependencies or start the server.');
 }
 
-module.exports = { createProject };
+module.exports = { createProject, configureDatabase };
