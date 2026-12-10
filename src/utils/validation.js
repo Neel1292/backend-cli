@@ -3,7 +3,14 @@
 const WINDOWS_RESERVED_PROJECT_NAME = /^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?$/i;
 
 function parseArgs(args, env = process.env) {
-  const options = { projectName: null, template: 'express', port: env.npm_config_port || '5000', dbType: env.npm_config_db_type || null, database: env.npm_config_db || null, orm: env.npm_config_orm || null };
+  const options = { projectName: null, template: 'express', port: env.npm_config_port || '5000' };
+  const dbType = env.npm_config_db_type || null;
+  const database = env.npm_config_db || null;
+  const orm = env.npm_config_orm || null;
+  if (dbType) options.dbType = String(dbType).toLowerCase();
+  if (database) options.database = String(database).toLowerCase();
+  if (orm) options.orm = String(orm).toLowerCase();
+
   const positional = [];
   const flags = new Map([['--template', 'template'], ['--port', 'port'], ['--db-type', 'dbType'], ['--db', 'database'], ['--orm', 'orm']]);
   for (let i = 0; i < args.length; i += 1) {
@@ -11,7 +18,9 @@ function parseArgs(args, env = process.env) {
     if (flags.has(arg)) {
       const value = args[i + 1];
       if (!value || value.startsWith('--')) throw new Error('Option ' + arg + ' requires a value.');
-      options[flags.get(arg)] = value.toLowerCase(); i += 1;
+      const key = flags.get(arg);
+      options[key] = key === 'port' ? value : value.toLowerCase();
+      i += 1;
     } else if (arg.startsWith('-')) throw new Error('Unknown option "' + arg + '". Use --help to see available options.');
     else positional.push(arg);
   }
