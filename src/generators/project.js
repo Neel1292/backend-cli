@@ -60,7 +60,7 @@ async function generateProject({ destination, projectName, port, database = null
       content = content.trimEnd() + getEnvironment(database);
     }
     if (database && relativePath === '.gitignore') {
-      content = 'node_modules/\\n.env\\n.env.*\\n*.env\\n*.env.*\\n!.env.example\\ncoverage/\\n.DS_Store\\n';
+      content = 'node_modules/\n.env\n.env.*\n*.env\n*.env.*\n!.env.example\ncoverage/\n.DS_Store\n';
     }
     if (database && relativePath === 'package.json') {
       const packageJson = JSON.parse(content);
@@ -73,7 +73,7 @@ async function generateProject({ destination, projectName, port, database = null
         packageJson.scripts['db:migrate'] = 'drizzle-kit migrate';
         packageJson.scripts['db:studio'] = 'drizzle-kit studio';
       }
-      content = JSON.stringify(packageJson, null, 2) + '\\n';
+      content = JSON.stringify(packageJson, null, 2) + '\n';
     }
     files.set(relativePath, content);
   }
