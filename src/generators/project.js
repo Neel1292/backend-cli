@@ -2,7 +2,7 @@
 
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { getDependencies, getEnvironment, getOptionalFiles } = require('../utils/database');
+const { getDependencies, getEnvironment, getOptionalFiles, getServerSource } = require('../utils/database');
 async function walk(directory, base = directory) {
   const entries = await fs.readdir(directory, { withFileTypes: true }); const files = [];
   for (const entry of entries) { const absolute = path.join(directory, entry.name); if (entry.isDirectory()) files.push(...await walk(absolute, base)); else files.push(path.relative(base, absolute)); }
@@ -40,7 +40,7 @@ async function generateProject({ destination, projectName, port, database = null
     }
     files.set(relativePath, content);
   }
-  for (const [relativePath, content] of Object.entries(optionalFiles)) files.set(relativePath, content);
+  for (const [relativePath, content] of Object.entries(optionalFiles)) files.set(relativePath, content);\n  if (database) files.set('src/server.js', getServerSource(database));
   const createdFiles = []; const createdDirectories = [];
   try {
     await ensureDirectory(destination, createdDirectories);
