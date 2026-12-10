@@ -32,7 +32,7 @@ After generation:
   npm run dev
 
 The CLI does not install dependencies or start the server.
-The CLI also supports npm's npm_config_port when npm consumes --port.
+The CLI also supports npm_config_port, npm_config_db_type, npm_config_db, and npm_config_orm when npm consumes options.\nWithout database flags, an interactive terminal asks whether to configure a database; non-interactive use skips database setup by default.
 `);
 }
 
