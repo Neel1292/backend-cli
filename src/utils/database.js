@@ -20,8 +20,8 @@ function getDependencies(selection) {
   if (database === 'mongodb') return orm === 'mongoose' ? { dependencies: { mongoose: '^8.9.5' }, devDependencies: {} } : { dependencies: { mongodb: '^6.12.0' }, devDependencies: {} };
   const driver = database === 'postgresql' ? 'pg' : 'mysql2';
   const driverVersion = database === 'postgresql' ? '^8.13.1' : '^3.14.0';
-  if (orm === 'prisma') return { dependencies: { '@prisma/client': '^6.19.0' }, devDependencies: { prisma: '^6.19.0' } };
-  if (orm === 'drizzle') return { dependencies: { 'drizzle-orm': '^0.44.7', [driver]: driverVersion }, devDependencies: { 'drizzle-kit': '^0.31.5' } };
+  if (orm === 'prisma') return { dependencies: { '@prisma/client': '^6.19.3' }, devDependencies: { prisma: '^6.19.3' } };
+  if (orm === 'drizzle') return { dependencies: { 'drizzle-orm': '^0.45.4', [driver]: driverVersion }, devDependencies: { 'drizzle-kit': '^0.31.11' } };
   if (orm === 'sequelize') return { dependencies: { sequelize: '^6.37.5', [driver]: driverVersion }, devDependencies: {} };
   if (orm === 'typeorm') return { dependencies: { typeorm: '^0.3.20', 'reflect-metadata': '^0.2.2', [driver]: driverVersion }, devDependencies: {} };
   return { dependencies: { [driver]: driverVersion }, devDependencies: {} };
@@ -61,4 +61,45 @@ function getOptionalFiles(selection) {
   }
   return files;
 }
-module.exports = { resolveDatabase, getDependencies, getEnvironment, getOptionalFiles };
+
+function getServerSource(selection) {
+  if (!selection) return null;
+  return `const app = require('./app');
+const env = require('./config/env');
+const { connectDatabase, closeDatabase } = require('./database/connection');
+
+async function startServer() {
+  await connectDatabase();
+  const server = app.listen(env.port, () => {
+    console.log(`Server running in ${env.nodeEnv} mode on port ${env.port}`);
+  });
+
+  const shutdown = async (signal) => {
+    console.log(signal + ' received. Shutting down gracefully.');
+    server.close(async (error) => {
+      try {
+        await closeDatabase();
+        if (error) {
+          console.error('Server shutdown failed.');
+          process.exitCode = 1;
+        }
+      } catch (closeError) {
+        console.error('Database shutdown failed.');
+        process.exitCode = 1;
+      } finally {
+        process.exit();
+      }
+    });
+  };
+
+  process.once('SIGINT', () => shutdown('SIGINT'));
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+}
+
+startServer().catch((error) => {
+  console.error('Unable to start the server or connect to the database.');
+  process.exitCode = 1;
+});
+`;
+}
+module.exports = { resolveDatabase, getDependencies, getEnvironment, getOptionalFiles, getServerSource };
