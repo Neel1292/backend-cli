@@ -22,10 +22,10 @@ async function ask(question, choices) {
   }
 }
 
-async function configureDatabase(options) {
+async function configureDatabase(options) {\n  const canPrompt = stdin.isTTY && stdout.isTTY;
   const hasDatabaseFlags = Boolean(options.dbType || options.database || options.orm);
   if (!hasDatabaseFlags) {
-    if (!stdin.isTTY || !stdout.isTTY) return null;
+    if (!canPrompt) return null;
     const intent = await ask('Would you like to configure a database now?', [
       { label: 'Yes', value: 'yes' },
       { label: 'No', value: 'no' },
