@@ -64,17 +64,20 @@ function getOptionalFiles(selection) {
 
 function getServerSource(selection) {
   if (!selection) return null;
-  return `const app = require('./app');
-const env = require('./config/env');
+  return `const env = require('./config/env');
+const app = require('./app');
 const { connectDatabase, closeDatabase } = require('./database/connection');
 
 async function startServer() {
   await connectDatabase();
   const server = app.listen(env.port, () => {
-    console.log(`Server running in ${env.nodeEnv} mode on port ${env.port}`);
+    console.log('Server running in ' + env.nodeEnv + ' mode on port ' + env.port);
   });
 
+  let shuttingDown = false;
   const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     console.log(signal + ' received. Shutting down gracefully.');
     server.close(async (error) => {
       try {
@@ -87,7 +90,7 @@ async function startServer() {
         console.error('Database shutdown failed.');
         process.exitCode = 1;
       } finally {
-        process.exit();
+        if (error || process.exitCode) process.exitCode = 1;
       }
     });
   };
@@ -97,7 +100,7 @@ async function startServer() {
 }
 
 startServer().catch((error) => {
-  console.error('Unable to start the server or connect to the database.');
+  console.error('Unable to start the server or connect to the database. Check your database settings and ensure the database is running.');
   process.exitCode = 1;
 });
 `;
