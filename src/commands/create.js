@@ -22,7 +22,8 @@ async function ask(question, choices) {
   }
 }
 
-async function configureDatabase(options) {\n  const canPrompt = stdin.isTTY && stdout.isTTY;
+async function configureDatabase(options) {
+  const canPrompt = Boolean(stdin.isTTY && stdout.isTTY);
   const hasDatabaseFlags = Boolean(options.dbType || options.database || options.orm);
   if (!hasDatabaseFlags) {
     if (!canPrompt) return null;
@@ -46,12 +47,14 @@ async function configureDatabase(options) {\n  const canPrompt = stdin.isTTY && 
   }
 
   if (!options.database) {
+    if (!canPrompt) throw new Error('Database options are incomplete. Provide --db and --orm for non-interactive use.');
     options.database = await ask('Choose a database:', options.dbType === 'sql'
       ? [{ label: 'PostgreSQL', value: 'postgresql' }, { label: 'MySQL', value: 'mysql' }]
       : [{ label: 'MongoDB', value: 'mongodb' }]);
   }
 
   if (!options.orm) {
+    if (!canPrompt) throw new Error('Database options are incomplete. Provide --orm for non-interactive use.');
     const choices = options.database === 'mongodb'
       ? [{ label: 'Mongoose (ODM)', value: 'mongoose' }, { label: 'Native MongoDB driver', value: 'native' }]
       : [
