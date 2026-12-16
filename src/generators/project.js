@@ -75,9 +75,11 @@ async function generateProject({ destination, projectName, port, database = null
       }
       content = JSON.stringify(packageJson, null, 2) + '\n';
     }
+    if (relativePath === '.env.example') content = content.replace(/^PORT=.*$/m, 'PORT=' + port);
     files.set(relativePath, content);
   }
 
+  files.set('.env', files.get('.env.example'));
   for (const [relativePath, content] of Object.entries(optionalFiles)) files.set(relativePath, content);
   if (database) files.set('src/server.js', getServerSource(database));
 
