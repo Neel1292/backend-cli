@@ -43,7 +43,11 @@ async function configureDatabase(options) {
   }
 
   if (!options.dbType) {
-    throw new Error('Database options are incomplete. Provide --db-type sql|nosql or --db <postgresql|mysql|mongodb>.');
+    if (!canPrompt) throw new Error('Database options are incomplete. Provide --db-type sql|nosql or --db postgresql|mysql|mongodb.');
+    options.dbType = await ask('Choose a database type:', [
+      { label: 'SQL', value: 'sql' },
+      { label: 'NoSQL', value: 'nosql' }
+    ]);
   }
 
   if (!options.database) {
