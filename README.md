@@ -61,6 +61,9 @@ npm create server-setup . --port 8080
 | --- | --- | --- |
 | --port <number> | Port from 1 through 65535 | 5000 |
 | --template <name> | Template name; currently only express is supported | express |
+| --db-type <type> | sql or nosql | Prompt (TTY) or skip |
+| --db <database> | postgresql, mysql or mongodb | Prompt (TTY) or skip |
+| --orm <adapter> | prisma, drizzle, sequelize, typeorm, mongoose or native | Prompt (TTY) or skip |
 | --help, -h | Show help | — |
 | --version, -v | Show CLI version | — |
 
@@ -72,10 +75,44 @@ npm create server-setup -- --version
 npm create server-setup my-api -- --template express --port 8080
 ~~~
 
+## Optional database scaffolding
+
+The CLI can scaffold a database connection, or generate a plain Express backend with no database setup.
+
+In an interactive terminal, running without database flags offers **Yes**, **No**, and **Not now**. Choosing No or Not now skips database files and database dependencies. Non-interactive invocation with no database flags also skips database setup.
+
+Supported databases and adapters:
+
+| Database | Supported adapters |
+| --- | --- |
+| PostgreSQL | Prisma, Drizzle, Sequelize, TypeORM, native `pg` driver |
+| MySQL | Prisma, Drizzle, Sequelize, TypeORM, native `mysql2` driver |
+| MongoDB | Mongoose, native `mongodb` driver |
+
+Examples:
+
+~~~bash
+npm create server-setup my-api --db-type sql --db postgresql --orm prisma
+npm create server-setup my-api --db mysql --orm drizzle
+npm create server-setup my-api --db mongodb --orm mongoose
+npm create server-setup . --port 8080
+~~~
+
+Use `--` before CLI options if your npm version consumes them. Alternatively, the initializer reads npm-provided `npm_config_db_type`, `npm_config_db`, `npm_config_orm` and `npm_config_port`.
+
+The generator creates a local `.env` and a shareable `.env.example` containing only the selected database settings. For MongoDB this is `MONGO_URL`; for Prisma it is `DATABASE_URL`; other SQL adapters use `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`. Example credentials are placeholders, **not** production passwords. Supply real values locally before starting. The generated server attempts a database connection before listening, so database-enabled projects need their database available before `npm run dev`.
+
+After generation, run `npm install`. For Prisma, also run `npm run db:generate`; for Drizzle, define schema tables and run `npm run db:generate` and `npm run db:migrate` as appropriate. Database creation, schema design, and starting a database service are not performed by the CLI. TypeORM disables automatic schema synchronization.
+
+### Environment-file safety
+
+Generated projects ignore `.env` and other local environment files in Git while allowing `.env.example` to be committed. Existing destination files are never overwritten. Failed generation removes only newly created files and folders.
+
 ## Generated structure
 
 ~~~text
 my-api/
+├── .env
 ├── .env.example
 ├── README.md
 ├── package.json
