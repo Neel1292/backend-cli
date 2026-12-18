@@ -25,13 +25,25 @@ The server runs on port {{PORT}} by default.
 
 ## Environment variables
 
-Copy `.env.example` to `.env` if needed, then configure. Set `CORS_ORIGINS` to a comma-separated list of trusted browser origins (for example, `https://app.example.com`). Leave it empty to disable cross-origin browser access. Requests without an Origin header, such as server-to-server requests, are not blocked by browser CORS policy.
+The generator creates both `.env` and `.env.example`. Edit the local `.env` with your settings; it is excluded from Git. Set `CORS_ORIGINS` to a comma-separated list of trusted browser origins (for example, `https://app.example.com`). Leave it empty to disable cross-origin browser access. Requests without an Origin header, such as server-to-server requests, are not blocked by browser CORS policy.
 
 | Variable | Description | Default |
 | --- | --- | --- |
 | NODE_ENV | Application environment | development |
 | PORT | Server port | {{PORT}} |
 | CORS_ORIGINS | Comma-separated browser origins allowed to access the API | Empty (no cross-origin browser access) |
+
+
+## Optional database configuration
+
+If database support was selected at generation time, the project includes `src/database/connection.js` and an adjusted `src/server.js` that connects before starting HTTP listening. A no-database project does not include those files. Install dependencies using `npm install` and configure your connection in `.env` before starting the server.
+
+- MongoDB (Mongoose or native driver): `MONGO_URL`.
+- Prisma (PostgreSQL or MySQL): `DATABASE_URL`, plus `prisma/schema.prisma`. Run `npm run db:generate` after installing dependencies.
+- Other SQL adapters: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
+- Drizzle: edit `src/database/schema.js`; use `npm run db:generate` and `npm run db:migrate` for schema changes.
+
+Do not commit real credentials. The sample values are placeholders. The CLI does not provision a database or run migrations automatically. TypeORM uses `synchronize: false` to avoid accidental schema modification.
 
 ## API
 
