@@ -51,7 +51,7 @@ function getConnectionSource(selection) {
 function getOptionalFiles(selection) {
   if (!selection) return {};
   if (selection.orm === 'prisma') return {
-    'prisma/schema.prisma': 'generator client {\n  provider = "prisma-client-js"\n}\n\ndatasource db {\n  provider = "' + (selection.database === 'postgresql' ? 'postgresql' : 'mysql') + '"\n  url = env("DATABASE_URL")\n}\n',
+    'prisma/schema.prisma': 'generator client {\n  provider = "prisma-client-js"\n}\n\ndatasource db {\n  provider = "' + (selection.database === 'postgresql' ? 'postgresql' : 'mysql') + '"\n  url = env("DATABASE_URL")\n}\n\n// Replace this sample model with your application models.\nmodel Example {\n  id Int @id @default(autoincrement())\n  name String\n}\n',
     'src/database/connection.js': getConnectionSource(selection)
   };
   const files = { 'src/database/connection.js': getConnectionSource(selection) };
