@@ -79,6 +79,7 @@ async function generateProject({ destination, projectName, port, database = null
     files.set(relativePath, content);
   }
 
+  // Keep user environment files out of Git; generated .env is exclusively created (wx).
   files.set('.env', files.get('.env.example'));
   for (const [relativePath, content] of Object.entries(optionalFiles)) files.set(relativePath, content);
   if (database) files.set('src/server.js', getServerSource(database));
