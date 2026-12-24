@@ -10,7 +10,7 @@ async function walk(directory, base = directory) {
   for (const entry of entries) {
     const absolute = path.join(directory, entry.name);
     if (entry.isDirectory()) files.push(...await walk(absolute, base));
-    else files.push(path.relative(base, absolute));
+    else files.push(path.relative(base, absolute).split(path.sep).join('/'));
   }
   return files;
 }
