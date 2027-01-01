@@ -90,7 +90,15 @@ async function confirmEmptyDirectory(directory) {
 
 function getCurrentDirectoryProjectName(destination) {
   const folderName = path.basename(destination);
-  const safeName = folderName.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[._-]+|[._-]+$/g, '');
+  // Trim boundary punctuation with linear-time character checks rather than
+  // a backtracking regular expression on untrusted directory names.
+  const normalized = folderName.toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+  let start = 0;
+  let end = normalized.length;
+  const isBoundary = (char) => char === '.' || char === '_' || char === '-';
+  while (start < end && isBoundary(normalized[start])) start += 1;
+  while (end > start && isBoundary(normalized[end - 1])) end -= 1;
+  const safeName = normalized.slice(start, end);
   return safeName || 'backend-app';
 }
 
