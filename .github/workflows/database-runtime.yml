@@ -77,6 +77,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install CLI test dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Verify base CLI tests
         run: npm test
       - name: Install and validate generated database project
