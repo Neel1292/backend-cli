@@ -8,13 +8,15 @@ const { generateProject } = require('../generators/project');
 const { parseArgs, validateProjectName, validatePort } = require('../utils/validation');
 const { resolveDatabase } = require('../utils/database');
 
-async function ask(question, choices) {
+async function ask(question, choices, defaultValue) {
   const rl = readline.createInterface({ input: stdin, output: stdout });
   try {
     stdout.write(`\n${question}\n`);
     choices.forEach((choice, index) => stdout.write(`  ${index + 1}. ${choice.label}\n`));
     const answer = (await rl.question('Choose an option (number): ')).trim();
-    const selected = choices[Number(answer) - 1];
+    const selected = answer === '' && defaultValue !== undefined
+      ? choices.find(choice => choice.value === defaultValue)
+      : choices[Number(answer) - 1];
     if (!selected) throw new Error('Invalid selection. Run the command again and choose a listed option.');
     return selected.value;
   } finally {
@@ -38,16 +40,20 @@ async function configureDatabase(options) {
     }
     options.dbType = await ask('Choose a database type:', [
       { label: 'SQL', value: 'sql' },
-      { label: 'NoSQL', value: 'nosql' }
-    ]);
+      { label: 'NoSQL (default)', value: 'nosql' },
+      { label: 'Not now', value: 'later' }
+    ], 'nosql');
+    if (options.dbType === 'later') return null;
   }
 
   if (!options.dbType) {
     if (!canPrompt) throw new Error('Database options are incomplete. Provide --db-type sql|nosql or --db postgresql|mysql|mongodb.');
     options.dbType = await ask('Choose a database type:', [
       { label: 'SQL', value: 'sql' },
-      { label: 'NoSQL', value: 'nosql' }
-    ]);
+      { label: 'NoSQL (default)', value: 'nosql' },
+      { label: 'Not now', value: 'later' }
+    ], 'nosql');
+    if (options.dbType === 'later') return null;
   }
 
   if (!options.database) {
