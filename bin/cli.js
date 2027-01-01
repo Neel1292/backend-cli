@@ -11,44 +11,34 @@ create-server-setup v${packageJson.version}
 Create a modular Express.js backend using npm create.
 
 Usage:
-  npm create server-setup <folder-name>
-  npm create server-setup .
+  npm create server-setup <folder-name> [options]
+  npm create server-setup . [options]
 
 Options:
   --template <name>  Project template (default: express)
   --port <number>    Server port (default: 5000)
+  --db-type <type>   Database category: sql or nosql
+  --db <name>        Database: postgresql, mysql, or mongodb
+  --orm <name>       Adapter: prisma, drizzle, sequelize, typeorm, native, mongoose
   --help, -h         Show this help
   --version, -v      Show CLI version
 
 Examples:
-  npm create server-setup my-api
-  npm create server-setup .
   npm create server-setup my-api --port 8080
   npm create server-setup . --port 8080
+  npm create server-setup my-api --db-type sql --db postgresql --orm prisma
+  npm create server-setup my-api --db mongodb --orm mongoose
 
-After generation:
-  cd <folder-name>
-  npm install
-  npm run dev
-
+Without database flags, an interactive terminal asks whether to configure a database.
+Non-interactive use skips database setup by default.
 The CLI does not install dependencies or start the server.
-The CLI also supports npm's npm_config_port when npm consumes --port.
 `);
 }
 
 async function main() {
   const args = process.argv.slice(2);
-
-  if (args.includes('--help') || args.includes('-h') || args.length === 0) {
-    showHelp();
-    return;
-  }
-
-  if (args.includes('--version') || args.includes('-v')) {
-    console.log(packageJson.version);
-    return;
-  }
-
+  if (args.includes('--help') || args.includes('-h') || args.length === 0) return showHelp();
+  if (args.includes('--version') || args.includes('-v')) return console.log(packageJson.version);
   await createProject(args);
 }
 
