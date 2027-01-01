@@ -78,3 +78,12 @@ test('rejects path traversal and multiple destination arguments', () => {
   assert.throws(() => validateProjectName('../outside'), /Invalid folder name/);
   assert.throws(() => parseArgs(['one', 'two']), /only one project folder/);
 });
+
+test('current-directory name sanitization handles long boundary punctuation safely', () => {
+  const path = require('node:path');
+  const { getCurrentDirectoryProjectName } = require('../src/commands/create');
+  assert.equal(getCurrentDirectoryProjectName(path.join('base', '--hello_world--')), 'hello_world');
+  assert.equal(getCurrentDirectoryProjectName(path.join('base', '.-__')), 'backend-app');
+  const veryLong = '-'.repeat(30_000) + 'app' + '-'.repeat(30_000);
+  assert.equal(getCurrentDirectoryProjectName(path.join('base', veryLong)), 'app');
+});
