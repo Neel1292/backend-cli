@@ -1,0 +1,85 @@
+name: Generated Database Runtime Integration
+
+on:
+  pull_request:
+    branches:
+      - development
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generated-database-runtime:
+    name: Runtime / ${{ matrix.database }} / ${{ matrix.adapter }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { database: postgresql, adapter: prisma }
+          - { database: postgresql, adapter: drizzle }
+          - { database: postgresql, adapter: sequelize }
+          - { database: postgresql, adapter: typeorm }
+          - { database: postgresql, adapter: native }
+          - { database: mysql, adapter: prisma }
+          - { database: mysql, adapter: drizzle }
+          - { database: mysql, adapter: sequelize }
+          - { database: mysql, adapter: typeorm }
+          - { database: mysql, adapter: native }
+          - { database: mongodb, adapter: mongoose }
+          - { database: mongodb, adapter: native }
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: testuser
+          POSTGRES_PASSWORD: testpass
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U testuser -d test_db"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 15
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: rootpass
+          MYSQL_DATABASE: test_db
+          MYSQL_USER: testuser
+          MYSQL_PASSWORD: testpass
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot --password=rootpass"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1}).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Configure Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify base CLI tests
+        run: npm test
+      - name: Install and validate generated database project
+        env:
+          CI: "true"
+        run: node scripts/verify-generated-database.js ${{ matrix.database }} ${{ matrix.adapter }}
