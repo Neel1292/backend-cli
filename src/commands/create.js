@@ -146,4 +146,4 @@ async function createProject(args) {
   console.log('The CLI did not install dependencies or start the server.');
 }
 
-module.exports = { createProject, configureDatabase };
+module.exports = { createProject, configureDatabase, getCurrentDirectoryProjectName };
